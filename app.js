@@ -359,7 +359,7 @@
           '<span class="off">' + pct(p.price, p.orig) + '% 할인</span><em>' + won(p.orig - p.price) + ' 절약</em></div>' +
         '<div class="d-promise">' + ESC(p.promise) + '</div>' +
         '<div class="d-meta"><span><b>구성</b> ' + ESC(p.volume) + '</span>' +
-          '<span><b>무료</b> 첫 3장</span><span><b>화자</b> ' + ESC(ps.name) + '</span></div>' +
+          '<span><b>무료</b> 첫 1장</span><span><b>화자</b> ' + ESC(ps.name) + '</span></div>' +
         '<div class="tabs" role="tablist">' +
           tabBtn("intro", "소개") + tabBtn("toc", "목차 " + p.chapters.length) + tabBtn("rv", "후기") + tabBtn("faq", "FAQ · 이용") +
         '</div>' +
@@ -370,7 +370,7 @@
       '</div>';
     $("#buy-price").textContent = won(p.price);
     $("#buy-orig").textContent = won(p.orig);
-    $("#buy-cta").textContent = "명부 적고 첫 3장 열기";
+    $("#buy-cta").textContent = "명부 적고 첫 1장 열기";
     switchTab(state.detailTab);
     $$("[data-tab]").forEach(function (b) {
       b.addEventListener("click", function () { state.detailTab = b.getAttribute("data-tab"); switchTab(state.detailTab); });
@@ -389,8 +389,8 @@
       '<div class="h4">이 비책이 답하는 물음</div>' +
       '<div class="qlist">' + p.questions.map(function (q) { return '<div>' + ESC(q) + '</div>'; }).join("") + '</div>' +
       '<div class="h4">무료로 먼저 보는 것 / 열면 보는 것</div>' +
-      '<div class="split"><div class="half"><b>무료 · 첫 3장</b><ul>' +
-        p.free.map(function (t) { return "<li>" + ESC(t) + "</li>"; }).join("") + '</ul></div>' +
+      '<div class="split"><div class="half"><b>무료 · 첫 1장</b><ul>' +
+        p.free.slice(0, 1).map(function (t) { return "<li>" + ESC(t) + "</li>"; }).join("") + '</ul></div>' +
         '<div class="half"><b>열면 · ' + p.chapters.length + '장 전체</b><ul>' +
         p.paid.slice(0, 8).map(function (t) { return "<li>" + ESC(t) + "</li>"; }).join("") + '</ul></div></div>' +
       '<div class="h4">추천하는 사람</div>' +
@@ -480,11 +480,11 @@
     $("#form-body").innerHTML =
       '<div class="form-sec">' +
         '<div class="form-prod"><div class="fp"><b>' + ESC(p.name) + '</b>' +
-          '<span>' + ESC(ps.name) + ' · ' + p.chapters.length + '장 · 첫 3장 무료</span></div>' +
+          '<span>' + ESC(ps.name) + ' · ' + p.chapters.length + '장 · 첫 1장 무료</span></div>' +
           '<button class="fsw" id="f-switch">바꾸기</button></div>' +
         '<form class="panel" id="birth-form" novalidate>' +
-          '<div class="field"><div class="label">이름 <span>없어도 좋네</span></div>' +
-            '<input class="input" id="f-name" type="text" maxlength="12" placeholder="부르고 싶은 이름" autocomplete="off" value="' + ESC(saved.name || "") + '"></div>' +
+          '<div class="field"><div class="label">이름 <span style="color:#f3dca5">필수</span></div>' +
+            '<input class="input" id="f-name" type="text" maxlength="12" placeholder="성함을 입력해 주세요" autocomplete="off" value="' + ESC(saved.name || "") + '"></div>' +
           '<div class="field"><div class="label">달력 <span>양력 / 음력</span></div>' +
             '<div class="seg" id="seg-cal">' +
               '<button type="button" data-cal="solar" aria-pressed="' + (state.cal !== "lunar") + '">양력</button>' +
@@ -507,7 +507,7 @@
             '<textarea class="input" id="f-concern" maxlength="200" placeholder="예) 이직을 해야 할지, 그 사람에게 먼저 연락해도 될지">' + ESC(saved.concern || "") + '</textarea>' +
             '<div class="cnt" id="concern-cnt">' + ((saved.concern || "").length) + '/200</div></div>' +
           '<div class="err" id="form-err"></div>' +
-          '<button class="cta" id="btn-read" type="submit">무료로 첫 3장 열기 <small>無料</small></button>' +
+          '<button class="cta" id="btn-read" type="submit">무료로 첫 1장 열기 <small>無料</small></button>' +
           '<p class="inline-note">한국표준시(KST) · 12절기 표로 월주를 정하고, 음력은 1900~2099년력을 지원하네. 입력은 이 기기에만 남네.</p>' +
         '</form>' +
       '</div>' +
@@ -546,22 +546,25 @@
   function buildDateSelects(saved) {
     var sv = saved || {};
     var y = $("#f-year"), m = $("#f-month"), d = $("#f-day");
-    var html = "";
+    var html = '<option value="">연도 선택</option>';
     for (var yy = NOW.getFullYear(); yy >= 1930; yy--) html += '<option value="' + yy + '">' + yy + '년</option>';
     y.innerHTML = html;
-    html = "";
+    html = '<option value="">월</option>';
     for (var mm = 1; mm <= 12; mm++) html += '<option value="' + mm + '">' + mm + '월</option>';
     m.innerHTML = html;
     function fillDays(keep) {
-      var n = new Date(+y.value, +m.value, 0).getDate();
-      var prev = keep || +d.value || 1, h = "";
+      var yyVal = +y.value || 2000, mmVal = +m.value || 1;
+      var n = new Date(yyVal, mmVal, 0).getDate();
+      var prev = keep || d.value || "", h = '<option value="">일</option>';
       for (var dd = 1; dd <= n; dd++) h += '<option value="' + dd + '">' + dd + '일</option>';
-      d.innerHTML = h; d.value = Math.min(prev, n);
+      d.innerHTML = h;
+      d.value = prev ? String(Math.min(+prev, n)) : "";
     }
     y.addEventListener("change", function () { fillDays(); });
     m.addEventListener("change", function () { fillDays(); });
-    y.value = sv.y || 1995; fillDays(sv.d || 1); m.value = sv.m || 1; d.value = sv.d || 1;
-    fillDays(sv.d || 1); m.value = sv.m || 1; d.value = sv.d || 1;
+    y.value = sv.y ? String(sv.y) : "";
+    m.value = sv.m ? String(sv.m) : "";
+    fillDays(sv.d ? String(sv.d) : "");
 
     var hSel = $("#f-hour"), miSel = $("#f-min");
     html = "";
@@ -648,7 +651,7 @@
   }
 
   function openPicker() {
-    openSheet('<h3 id="sheet-title">비책 고르기</h3><p class="sub2">여덟 권 · 첫 3장은 값 없이</p>' +
+    openSheet('<h3 id="sheet-title">비책 고르기</h3><p class="sub2">여덟 권 · 첫 1장은 값 없이</p>' +
       '<div class="sheet-list">' + C.products.map(function (p) {
         return '<button data-pick="' + p.id + '"><span class="n">' + p.num + '</span><span class="l"><b>' + ESC(p.name) + '</b>' +
           '<span>' + won(p.price) + ' · ' + ESC(p.volume.split(" · ")[0]) + '</span></span></button>';
@@ -726,6 +729,8 @@
     ev.preventDefault();
     $("#form-err").classList.remove("on");
     var f = readForm();
+    if (!f.name) return formError("이름을 입력해 주세요.");
+    if (!f.y || !f.m || !f.d) return formError("태어난 해·월·일을 모두 선택해 주세요.");
     var data = computeFor(f, themeOf(state.product));
     if (data.error) return formError(data.error);
 
