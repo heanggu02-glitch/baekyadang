@@ -1,6 +1,9 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/confirm-payment.js": { "maxDuration": 15 }
+  },
   "headers": [
     {
       "source": "/assets/(.*)",

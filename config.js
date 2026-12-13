@@ -13,5 +13,43 @@ window.BYD_CONFIG = {
   preview: false,
   print: true,
   useClipboard: true,
-  video: { hero: "assets/hero.mp4", panels: { "panel-elements": "assets/panel-elements.mp4" } }
+  video: { hero: "assets/hero.mp4", panels: { "panel-elements": "assets/panel-elements.mp4" } },
+
+  /* ============================================================
+     결제 — 지금은 크몽(Kmong) + 열람 코드 방식입니다.
+       사업자등록 없이 카드·간편결제를 받으려면 외부 판매 플랫폼(크몽·숨고 등)에서
+       결제를 받고, 구매자에게 열람 코드를 알려 주는 방식이 가장 빠릅니다.
+
+       paymentMode : "kmong"     크몽에서 결제 → 받은 열람 코드 입력 → 전체 열람 (지금 기본값)
+                     "toss_test" 토스 테스트 결제창 → 복귀 즉시 열람 (사업자 없이 테스트만)
+                     "toss_live" 토스 실결제 (사업자등록·전자결제 심사 후, verifyEndpoint 필요)
+                     "manual"    결제창 없이 오픈채팅·계좌이체 주문서만
+
+       kmongUrl     크몽 상품(긱) 주소. 비워 두면 '상품 링크 준비 중' 안내와 함께
+                    오픈채팅·DM 주문 버튼이 나옵니다.  예) "https://kmong.com/gig/123456"
+
+       unlockCodes  결제 후 구매자에게 알려 줄 열람 코드. 문자열 또는
+                    { code:"BYD2027-LOVE", product:"love", until:"2027-12-31" } 형태.
+                      · product 를 적으면 그 비책만 열립니다(없으면 지금 보고 있는 비책).
+                      · until 을 적으면 그 날까지 유효합니다.
+                    ⚠ config.js 는 누구나 볼 수 있습니다(브라우저 소스). 코드를 숨기려면
+                    unlockCodeHashes 에 SHA-256 해시를 넣고 unlockCodes 는 비우세요.
+                    만드는 법은 DEPLOY_PAYMENT.md '크몽 + 열람 코드' 항목 참고.
+       unlockCodeHashes  ["<sha256 hex>", ...] — 정규화(대문자·공백/하이픈 제거)한 코드의 해시
+
+       ── 토스페이먼츠 (사업자등록 후 쓰는 길, 지금은 꺼 둠) ──
+       tossClientKey : 개발자센터 > API 키 > API 개별 연동 키 (test_ck_… / live_ck_…)
+                       지금 값은 토스 공식 샘플 저장소의 데모 상점 테스트 키입니다
+                       (결제창이 실제로 열리는 것을 확인한 값 — 2026-12-13 검증).
+                       시크릿 키(sk_)는 절대 이 파일에 넣지 마세요. 서버 환경변수로만 씁니다.
+       verifyEndpoint: 결제 승인·조회를 처리하는 서버리스 함수 주소
+                       예) "https://baekyadang-pay.vercel.app/api/confirm-payment"
+     전환 절차는 DEPLOY_PAYMENT.md 참고.
+     ============================================================ */
+  paymentMode: "kmong",
+  kmongUrl: "",
+  unlockCodes: ["BYD2027", "BAEK100"],
+  unlockCodeHashes: [],
+  tossClientKey: "test_ck_D4yKeq5bgrplRRJjKGArGX0lzW6Y",
+  verifyEndpoint: ""
 };

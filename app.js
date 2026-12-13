@@ -19,10 +19,16 @@
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  if (location.search.indexOf("guest=1") >= 0) {
+  /* ?guest=1 — 이 기기의 명부·열람·기록을 지우고 주소창에서도 지운다
+     (주소에 남겨 두면 같은 화면에서 코드로 연 뒤에도 잠금으로 보인다) */
+  var GUEST = location.search.indexOf("guest=1") >= 0;
+  if (GUEST) {
     try {
-      [K_INPUT, K_UNLOCK, K_HISTORY].forEach(function (k) { localStorage.removeItem(k); });
+      [K_INPUT, K_UNLOCK, K_HISTORY, "whd.pay.pending.v1", "whd.pay.wait.v1", "whd.pay.done.v1"].forEach(function (k) {
+        localStorage.removeItem(k);
+      });
     } catch (e) {}
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
   }
 
   var state = {
@@ -400,7 +406,11 @@
         p.persona === "woro" ? "때는 기다리는 사람에게 오지 않아. 문을 열어 두는 사람에게만 와." :
         p.persona === "baekwol" ? "혼인은 자리와 때가 함께 움직일 때 이루어집니다." :
         "계산을 숨기지 않겠네. 숫자부터 보게.") + '”</div>' +
-      '<div class="policy-box" style="margin-bottom:6px"><b>선오픈 안내</b><p>오픈채팅 + 계좌이체로 받는 선오픈입니다. 주문서를 복사해 오픈채팅에 붙여 넣고 입금하시면, 입금 확인 후 ' + ESC(((window.BYD_CONFIG || {}).replyHours) || "24") + '시간 내에 리포트를 보내 드립니다.</p></div>';
+      '<div class="policy-box" style="margin-bottom:6px"><b>결제 안내</b><p>' + (payCfg().mode === "kmong"
+        ? "크몽에서 카드·간편결제로 결제하신 뒤 받은 열람 코드를 넣으면 바로 전체가 열립니다. 오픈채팅 + 계좌이체 주문도 함께 받습니다."
+        : payCfg().mode === "manual"
+        ? "오픈채팅 + 계좌이체로 받는 선오픈입니다. 주문서를 복사해 오픈채팅에 붙여 넣고 입금하시면, 입금 확인 후 " + (((window.BYD_CONFIG || {}).replyHours) || "24") + "시간 내에 리포트를 보내 드립니다."
+        : "카드·간편결제로 결제하시면 이 자리에서 바로 전체가 열립니다. 오픈채팅 + 계좌이체 주문도 함께 받습니다.") + '</p></div>';
   }
   function paneToc(p) {
     return '<div class="toc-list">' + p.chapters.map(function (c, i) {
@@ -802,10 +812,328 @@
 
   function unlockedMap() { var u = store.get(K_UNLOCK, {}); return (u && typeof u === "object") ? u : {}; }
   function isUnlocked(id) {
-    if (location.search.indexOf("guest=1") >= 0) return false;
     var entry = unlockedMap()[id];
     if (!entry) return false;
     if (CFG.preview === false && entry.via === "preview") return false;
+    return true;
+  }
+
+  /* ================= 토스페이먼츠 결제 =================
+     · config.js 의 paymentMode / tossClientKey / verifyEndpoint 만 본다.
+     · 결제 전에 고른 상품·금액·명부를 localStorage 에 남겨 두고, successUrl 로 돌아오면
+       그 명부로 리딩을 다시 계산해 잠금을 푼다(새로고침·앱 전환에도 결과가 그대로).
+     · toss_live 는 verifyEndpoint(서버) 응답이 ok 일 때만 열린다. toss_test 는 서버 없이도
+       테스트 승인으로 열리며, 화면에 테스트 배너를 띄운다. */
+  var K_PENDING = "whd.pay.pending.v1", K_WAIT = "whd.pay.wait.v1",
+      K_CUSTOMER = "whd.customer.v1", K_RECEIPT = "whd.pay.done.v1";
+
+  function payCfg() {
+    var c = window.BYD_CONFIG || {};
+    var m = c.paymentMode;
+    var mode = (m === "toss_live" || m === "toss_test" || m === "kmong") ? m : "manual";
+    var codes = [], hashes = [];
+    (Array.isArray(c.unlockCodes) ? c.unlockCodes : []).forEach(function (e) {
+      if (!e) return;
+      if (typeof e === "string") { codes.push({ code: e, product: "", until: "", items: null }); return; }
+      if (typeof e === "object" && e.code) {
+        codes.push({
+          code: String(e.code), product: e.product || "", until: e.until || "",
+          items: Array.isArray(e.items) ? e.items : null
+        });
+      }
+    });
+    (Array.isArray(c.unlockCodeHashes) ? c.unlockCodeHashes : []).forEach(function (h) {
+      if (!h) return;
+      if (typeof h === "string") { hashes.push({ hash: String(h).toLowerCase(), product: "", until: "", items: null }); return; }
+      if (typeof h === "object" && h.hash) {
+        hashes.push({
+          hash: String(h.hash).toLowerCase(), product: h.product || "", until: h.until || "",
+          items: Array.isArray(h.items) ? h.items : null
+        });
+      }
+    });
+    return {
+      mode: mode,
+      clientKey: String(c.tossClientKey || "").trim(),
+      endpoint: String(c.verifyEndpoint || "").trim().replace(/\/+$/, ""),
+      kmongUrl: String(c.kmongUrl || "").trim(),
+      codes: codes,
+      hashes: hashes
+    };
+  }
+  function payEnabled() { return payCfg().mode !== "manual"; }
+  function isTossMode() { var m = payCfg().mode; return m === "toss_test" || m === "toss_live"; }
+
+  function unlockCta() {
+    var m = payCfg().mode;
+    if (m === "kmong") return "결제하고 전체 열기 <small>크몽 · 열람 코드</small>";
+    if (m === "manual") return "주문서 만들고 복사하기 <small>계좌이체</small>";
+    return "결제하고 전체 열기 <small>토스페이먼츠</small>";
+  }
+  function unlockTiny(n) {
+    var m = payCfg().mode;
+    if (m === "kmong") return "크몽에서 카드·간편결제로 결제하고 받은 열람 코드를 넣으면 남은 " + n + "장이 바로 열립니다. 열람 시작 시 청약철회 제한.";
+    if (m !== "manual") return "카드 · 간편결제 — 결제가 끝나면 남은 " + n + "장이 바로 열립니다. 열람 시작 시 청약철회 제한.";
+    return "오픈채팅 · 계좌이체 선오픈 — 입금 확인 후 " + ESC((window.BYD_CONFIG || {}).replyHours || "24") + "시간 내 발송. 열람 시작 시 청약철회 제한.";
+  }
+  function paySdkReady() { return typeof window.TossPayments === "function"; }
+
+  function randStr(n) {
+    var s = "", chars = "abcdefghijklmnopqrstuvwxyz0123456789", i;
+    var buf = new Uint8Array(n);
+    try {
+      (window.crypto || window.msCrypto).getRandomValues(buf);
+      for (i = 0; i < n; i++) s += chars[buf[i] % chars.length];
+    } catch (e) {
+      for (i = 0; i < n; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return s;
+  }
+  /* 토스 customerKey: 22~255자, 영문·숫자·- _ = . @ — 이 기기에서 만든 익명 키를 재사용한다 */
+  function customerKey() {
+    var k = store.get(K_CUSTOMER, null);
+    if (typeof k === "string" && k.length >= 22) return k;
+    k = "byd_anon_" + randStr(16) + "-" + randStr(12);
+    store.set(K_CUSTOMER, k);
+    return k;
+  }
+  /* 토스 orderId: 6~64자, 영문·숫자·- _ = */
+  function newOrderId() { return "BYD-" + Date.now().toString(36) + "-" + randStr(6); }
+  /* successUrl / failUrl — 지금 열려 있는 페이지의 오리진 + 경로(index.html 제거) */
+  function payBaseUrl() {
+    return (location.origin + location.pathname).replace(/index\.html$/, "");
+  }
+  function cleanUrl() {
+    try { history.replaceState(null, "", payBaseUrl()); } catch (e) {}
+  }
+  function wonTxt(n) { return "₩" + Number(n).toLocaleString("ko-KR"); }
+
+  function payBanner(html, kind) {
+    var el = $("#pay-banner");
+    if (!el) return;
+    var label = kind === "test" ? "테스트 결제" : kind === "warn" ? "알림" : kind === "ok" ? "결제" : "확인 중";
+    el.className = "pay-banner on " + (kind || "info");
+    el.innerHTML = '<div class="pb-in"><b>' + label + '</b><span>' + html + '</span></div>' +
+      '<button class="pb-x" type="button" aria-label="닫기">×</button>';
+    el.hidden = false;
+    setBannerSpace();
+    var x = el.querySelector(".pb-x");
+    if (x) x.addEventListener("click", function () {
+      el.hidden = true; el.classList.remove("on");
+      document.documentElement.style.setProperty("--pb-h", "0px");
+    });
+  }
+  /* 배너가 상단 바를 가리지 않도록 본문과 sticky 바를 배너 높이만큼 내린다 */
+  function setBannerSpace() {
+    var el = $("#pay-banner");
+    var h = el && !el.hidden ? el.offsetHeight : 0;
+    document.documentElement.style.setProperty("--pb-h", h + "px");
+  }
+
+  function unlockItems(ids, meta) {
+    var u = unlockedMap();
+    (ids || []).forEach(function (id) {
+      if (!id) return;
+      u[id] = {
+        at: Date.now(), price: prod(id).price, via: (meta && meta.via) || "toss",
+        orderId: (meta && meta.orderId) || "", paymentKey: (meta && meta.paymentKey) || "",
+        amount: (meta && meta.amount) || prod(id).price
+      };
+    });
+    store.set(K_UNLOCK, u);
+  }
+  function receiptsAdd(rec) {
+    var list = store.get(K_RECEIPT, []);
+    if (!Array.isArray(list)) list = [];
+    list.unshift(rec);
+    store.set(K_RECEIPT, list.slice(0, 30));
+  }
+
+  /* 저장된 명부로 리딩을 다시 계산해 결과 화면을 그린다(결제 후 복귀·입금 확인 공통) */
+  function restoreReading() {
+    var rec = store.get(K_INPUT, null);
+    if (!rec || !rec.y || !rec.m || !rec.d) return false;
+    if (rec.product) state.product = rec.product;
+    if (rec.calendar) state.cal = rec.calendar;
+    if (rec.gender) state.gender = rec.gender;
+    var data = computeFor(rec, themeOf(state.product));
+    if (data.error) return false;
+    var pdata = null;
+    if (rec.partner) {
+      var pd = computeFor(rec.partner, themeOf(state.product));
+      if (pd && !pd.error) pdata = pd;
+    }
+    state.form = rec;
+    state.partnerForm = rec.partner || null;
+    setReading(data, pdata, rec);
+    state.unlockedNow = isUnlocked(state.product);
+    go("result");
+    renderResult();
+    return true;
+  }
+
+  /* 결제 성공 처리 — 잠금 해제 · 결과 렌더 · 영수증 기록 · 배너 */
+  function finishPay(pending, meta, payment) {
+    unlockItems(pending.items, { via: "toss", orderId: meta.orderId, paymentKey: meta.paymentKey, amount: meta.amount });
+    receiptsAdd({
+      at: Date.now(), orderId: meta.orderId, paymentKey: meta.paymentKey,
+      amount: meta.amount, items: pending.items.slice(), product: pending.product,
+      method: pending.method, easyPay: pending.easyPay || null, test: !!meta.test,
+      receiptUrl: (payment && payment.receipt && payment.receipt.url) || ""
+    });
+    store.set(K_PENDING, null);
+    var left = store.get(K_WAIT, []);
+    if (Array.isArray(left)) {
+      store.set(K_WAIT, left.filter(function (x) { return x.orderId !== meta.orderId; }));
+    }
+    restoreReading();
+    var msg;
+    if (meta.test) {
+      msg = "테스트 결제 승인 완료 (실결제 전환 시 서버 검증 필요) · " + wonTxt(meta.amount) +
+        " · 주문 " + ESC(meta.orderId);
+    } else {
+      msg = "결제가 완료되어 전체가 열렸습니다 · " + wonTxt(meta.amount) + " · 주문 " + ESC(meta.orderId);
+    }
+    payBanner(msg, meta.test ? "test" : "ok");
+    cleanUrl();
+    toast(meta.test ? "테스트 결제로 전체를 열었습니다." : "결제가 완료되어 전체를 열었습니다.");
+  }
+
+  function verifyOnServer(endpoint, body) {
+    return fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      return r.json().then(function (j) { return j; }, function () {
+        return { ok: false, message: "서버 응답을 읽지 못했습니다 (HTTP " + r.status + ")" };
+      });
+    });
+  }
+
+  /* 가상계좌 — 입금 전에는 열지 않고, 서버에 상태를 물어 DONE 이 되면 연다 */
+  function waitingForDeposit(pending, payment) {
+    var va = (payment && payment.virtualAccount) || {};
+    var list = store.get(K_WAIT, []);
+    if (!Array.isArray(list)) list = [];
+    list.unshift({
+      orderId: pending.orderId, amount: pending.amount, items: pending.items.slice(),
+      product: pending.product, at: Date.now(), bank: va.bank || "", account: va.accountNumber || "",
+      holder: va.customerName || "", dueDate: va.dueDate || ""
+    });
+    store.set(K_WAIT, list.slice(0, 10));
+    store.set(K_PENDING, null);
+    receiptsAdd({
+      at: Date.now(), orderId: pending.orderId, amount: pending.amount, items: pending.items.slice(),
+      product: pending.product, method: "vaccount", status: "waiting",
+      bank: va.bank || "", account: va.accountNumber || "", dueDate: va.dueDate || ""
+    });
+    restoreReading();
+    var due = va.dueDate ? String(va.dueDate).slice(0, 16).replace("T", " ") : "";
+    payBanner("입금 계좌가 발급되었습니다 — " + ESC(va.bank || "") + " " + ESC(va.accountNumber || "") +
+      " · " + wonTxt(pending.amount) + (due ? " · " + ESC(due) + "까지" : "") +
+      " · 입금이 확인되면 이 화면이 자동으로 열립니다.", "info");
+    startDepositWatch();
+  }
+
+  var depositTimer = null;
+  function startDepositWatch() {
+    var list = store.get(K_WAIT, []);
+    if (!Array.isArray(list) || !list.length) return;
+    if (!payCfg().endpoint) return;
+    if (depositTimer) return;
+    depositTimer = setInterval(checkDeposits, 15000);
+    setTimeout(checkDeposits, 1200);
+  }
+  function checkDeposits() {
+    var cfg = payCfg();
+    var list = store.get(K_WAIT, []);
+    if (!Array.isArray(list) || !list.length || !cfg.endpoint) {
+      if (depositTimer) { clearInterval(depositTimer); depositTimer = null; }
+      return;
+    }
+    list.slice().forEach(function (w) {
+      fetch(cfg.endpoint + "?orderId=" + encodeURIComponent(w.orderId))
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res || res.ok !== true || res.status !== "DONE") return;
+          var left = store.get(K_WAIT, []);
+          if (!Array.isArray(left)) left = [];
+          store.set(K_WAIT, left.filter(function (x) { return x.orderId !== w.orderId; }));
+          unlockItems(w.items, { via: "toss", orderId: w.orderId, amount: w.amount });
+          receiptsAdd({
+            at: Date.now(), orderId: w.orderId, amount: w.amount, items: w.items.slice(),
+            product: w.product, method: "vaccount", status: "done"
+          });
+          restoreReading();
+          payBanner("입금이 확인되어 전체가 열렸습니다 · " + wonTxt(w.amount) + " · 주문 " + ESC(w.orderId), "ok");
+        })
+        .catch(function () {});
+    });
+  }
+
+  /* successUrl / failUrl 로 돌아왔을 때 — 한 번만 처리하고 주소창의 결제 파라미터를 지운다 */
+  function handlePayReturn() {
+    var q;
+    try { q = new URLSearchParams(location.search); } catch (e) { return false; }
+    var paymentKey = q.get("paymentKey"), orderId = q.get("orderId"),
+        amount = q.get("amount"), code = q.get("code"), message = q.get("message");
+    if (!paymentKey && !code) return false;
+    // 크몽 모드에서 ?code= 는 결제 실패 코드가 아니라 구매자가 받은 '열람 코드'다(부트에서 처리)
+    if (code && !paymentKey && payCfg().mode === "kmong") return false;
+
+    if (code && !paymentKey) {
+      var why = code === "PAY_PROCESS_CANCELED" ? "결제를 취소하셨습니다."
+        : code === "PAY_PROCESS_ABORTED" ? "결제가 중단되었습니다."
+        : (message || "결제가 완료되지 않았습니다.");
+      payBanner(ESC(why) + " <span class=\"pb-code\">" + ESC(code) + "</span> 다른 수단으로 다시 시도하실 수 있습니다.", "warn");
+      cleanUrl();
+      return true;
+    }
+
+    var pending = store.get(K_PENDING, null);
+    if (!pending || String(pending.orderId) !== String(orderId)) {
+      payBanner("결제 정보를 찾지 못해 열람을 열지 않았습니다. 결제가 승인되었다면 주문번호 " +
+        ESC(orderId || "") + " 로 문의해 주세요.", "warn");
+      cleanUrl();
+      return true;
+    }
+    if (!amount || Number(amount) !== Number(pending.amount)) {
+      payBanner("결제 금액(" + wonTxt(amount || 0) + ")이 주문 금액(" + wonTxt(pending.amount) +
+        ")과 달라 열람을 열지 않았습니다. 주문번호 " + ESC(orderId) + " 로 문의해 주세요.", "warn");
+      cleanUrl();
+      return true;
+    }
+
+    var cfg = payCfg();
+    var body = { paymentKey: paymentKey, orderId: orderId, amount: Number(amount) };
+
+    if (cfg.endpoint) {
+      payBanner("결제를 확인하고 있습니다…", "info");
+      verifyOnServer(cfg.endpoint, body).then(function (res) {
+        if (!res || res.ok !== true) {
+          var e = new Error((res && (res.message || res.code)) || "서버 승인 실패");
+          e.code = res && res.code;
+          throw e;
+        }
+        var pay = res.payment || {};
+        if (pay.status === "WAITING_FOR_DEPOSIT") { waitingForDeposit(pending, pay); return; }
+        finishPay(pending, { paymentKey: paymentKey, orderId: orderId, amount: Number(amount) }, pay);
+      }).catch(function (err) {
+        payBanner("결제 승인을 확정하지 못했습니다. " + ESC((err && err.message) || "") +
+          " — 승인이 되었다면 주문번호 " + ESC(orderId) + " 로 문의해 주세요.", "warn");
+        cleanUrl();
+      });
+      return true;
+    }
+
+    if (cfg.mode === "toss_test") {
+      finishPay(pending, { paymentKey: paymentKey, orderId: orderId, amount: Number(amount), test: true }, null);
+      return true;
+    }
+
+    payBanner("서버 검증 주소(verifyEndpoint)가 없어 결제를 확정하지 않았습니다. 설정을 확인해 주세요.", "warn");
+    cleanUrl();
     return true;
   }
 
@@ -1193,9 +1521,9 @@
         '<h3>남은 ' + lockedList.length + '장,<br>이어서 펼쳐 볼까</h3>' +
         '<p class="p">' + ESC(p.name) + ' · ' + ESC(p.volume) + '</p>' +
         '<div class="amt"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s><em>' + pct(p.price, p.orig) + '% 할인</em></div>' +
-        '<button class="cta" id="btn-unlock">주문서 만들고 복사하기 <small>계좌이체</small></button>' +
+        '<button class="cta" id="btn-unlock">' + unlockCta() + '</button>' +
         ((window.BYD_CONFIG || {}).preview !== false ? '<button class="cta ghost-cta" id="btn-preview2">체험판으로 전체 열어 보기</button>' : '') +
-        '<p class="tiny">오픈채팅 · 계좌이체 선오픈 — 입금 확인 후 ' + ESC((window.BYD_CONFIG || {}).replyHours || "24") + '시간 내 발송. 열람 시작 시 청약철회 제한.</p></div>';
+        '<p class="tiny">' + unlockTiny(lockedList.length) + '</p></div>';
     } else {
       // 열람 표시는 잠금 경계에서 이미 넣었다
     }
@@ -1346,7 +1674,331 @@
     } else { legacy(); }
   }
 
+  /* ---------------- 결제 시트 (토스페이먼츠) ---------------- */
   function openOrder() {
+    var cfg = payCfg();
+    if (cfg.mode === "kmong") { openKmongOrder(); return; }
+    if (!isTossMode()) { openManualOrder(); return; }
+    if (!cfg.clientKey) {
+      openManualOrder();
+      toast("토스 클라이언트 키가 없어 계좌이체 주문서로 열었습니다.");
+      return;
+    }
+    if (!paySdkReady()) {
+      openManualOrder();
+      toast("결제 모듈을 불러오지 못했습니다. 계좌이체로 주문해 주세요.");
+      return;
+    }
+    state.payOpt = "single";
+    state.payMethod = state.payMethod || "card";
+    state.payEasy = state.payEasy || "TOSSPAY";
+    var opts = payOptions();
+    state._opts = opts;
+    var opt0 = opts[0];
+
+    openSheet('<h3 id="sheet-title">결제하고 전체 열기</h3>' +
+      '<p class="sub2">' + ESC(prod(state.product).name) + ' · 토스페이먼츠</p>' +
+      '<div class="paymode ' + (cfg.mode === "toss_test" ? "test" : "live") + '">' +
+        (cfg.mode === "toss_test"
+          ? '<b>테스트 결제 모드</b><span>실제 금액은 청구되지 않습니다. 테스트 카드로 결제하면 전체가 바로 열립니다.</span>'
+          : '<b>실결제</b><span>결제 승인이 확인되면 전체가 바로 열립니다.</span>') + '</div>' +
+
+      '<div class="pay-t">결제 수단</div>' +
+      '<div class="methods" id="pay-methods">' + [
+        { id: "card", t: "신용/체크카드", s: "국내 카드" },
+        { id: "easypay", t: "간편결제", s: "토스페이·카카오페이" },
+        { id: "vaccount", t: "가상계좌", s: "입금 확인 후 열림" }
+      ].map(function (m) {
+        return '<button type="button" class="method" data-method="' + m.id + '" aria-pressed="' + (state.payMethod === m.id) + '">' +
+          m.t + '<span>' + m.s + '</span></button>';
+      }).join("") + '</div>' +
+      '<div class="easypick" id="easy-pick"' + (state.payMethod === "easypay" ? "" : " hidden") + '>' +
+        '<button type="button" data-easy="TOSSPAY" aria-pressed="' + (state.payEasy === "TOSSPAY") + '">토스페이</button>' +
+        '<button type="button" data-easy="KAKAOPAY" aria-pressed="' + (state.payEasy === "KAKAOPAY") + '">카카오페이</button>' +
+      '</div>' +
+
+      '<div class="pay-t">열어 볼 비책</div>' +
+      '<div class="opts" id="pay-opts">' + opts.map(function (o, i) {
+        return '<button type="button" class="opt" data-opt="' + o.id + '" aria-pressed="' + (i === 0) + '">' +
+          '<span class="rd"></span><span class="ot"><b>' + ESC(o.name) + '</b><span>' + ESC(o.note) + ' · ' + o.items.length + '권</span></span>' +
+          '<span class="op"><b>' + won(o.price) + '</b><s>' + won(o.orig) + ' · ' + pct(o.price, o.orig) + '% 할인</s></span></button>';
+      }).join("") + '</div>' +
+
+      '<label class="consent"><input type="checkbox" id="pay-agree">' +
+        '<span>결제 후 바로 열람을 시작하면 청약철회가 제한되는 디지털 콘텐츠입니다. 내용과 환불 규정을 확인했고 이에 동의합니다.</span></label>' +
+
+      '<button class="cta" id="btn-pay">' + won(opt0.price) + ' 결제하고 전체 열기</button>' +
+      '<button class="cta ghost-cta" id="btn-manual">계좌이체로 주문서 받기</button>' +
+      '<div class="fine">결제 토스페이먼츠 · 문의 ' + ESC(CFG.CONTACT || "") + '<br>가상계좌는 입금이 확인된 뒤 열립니다. 열람을 시작한 뒤에는 청약철회가 제한됩니다.</div>' +
+      '<button class="cancel" id="btn-cancel">닫기</button>');
+
+    $$("[data-method]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.payMethod = b.getAttribute("data-method");
+        $$("[data-method]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        var pick = $("#easy-pick");
+        if (pick) pick.hidden = state.payMethod !== "easypay";
+      });
+    });
+    $$("[data-easy]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.payEasy = b.getAttribute("data-easy");
+        $$("[data-easy]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      });
+    });
+    $$("[data-opt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.payOpt = b.getAttribute("data-opt");
+        $$("[data-opt]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        var o = (state._opts || []).filter(function (x) { return x.id === state.payOpt; })[0];
+        var pay = $("#btn-pay");
+        if (o && pay) pay.textContent = won(o.price) + " 결제하고 전체 열기";
+      });
+    });
+    $("#btn-pay").addEventListener("click", startTossPay);
+    $("#btn-manual").addEventListener("click", openManualOrder);
+    $("#btn-cancel").addEventListener("click", closeSheet);
+  }
+
+  function startTossPay() {
+    var cfg = payCfg();
+    if (!paySdkReady()) { toast("결제 모듈을 불러오지 못했습니다."); return; }
+    var agree = $("#pay-agree");
+    if (agree && !agree.checked) { toast("청약철회 제한 안내에 동의해 주셔야 결제할 수 있습니다."); return; }
+
+    var opt = (state._opts || []).filter(function (x) { return x.id === state.payOpt; })[0];
+    if (!opt) { opt = payOptions()[0]; }
+    var orderId = newOrderId();
+    var method = state.payMethod === "easypay" || state.payMethod === "vaccount" ? state.payMethod : "card";
+    var easyPay = method === "easypay" ? (state.payEasy || "TOSSPAY") : null;
+
+    /* 돌아왔을 때 같은 명부·같은 상품으로 다시 그리도록 주문 내역을 남겨 둔다 */
+    store.set(K_PENDING, {
+      v: 1, at: Date.now(), orderId: orderId, product: state.product, optId: opt.id,
+      items: opt.items.slice(), amount: opt.price, name: opt.name,
+      method: method, easyPay: easyPay
+    });
+
+    var req = {
+      method: method === "vaccount" ? "VIRTUAL_ACCOUNT" : "CARD",
+      amount: { currency: "KRW", value: opt.price },
+      orderId: orderId,
+      orderName: String(opt.name).slice(0, 100),
+      successUrl: payBaseUrl(),
+      failUrl: payBaseUrl(),
+      windowTarget: "self"
+    };
+    var nm = (state.form && state.form.name) || "";
+    if (nm) req.customerName = String(nm).slice(0, 100);
+    if (method === "easypay") req.card = { flowMode: "DIRECT", easyPay: easyPay };
+    if (method === "vaccount") req.virtualAccount = { validHours: 24 };
+
+    var btn = $("#btn-pay");
+    var reset = function () {
+      if (btn) { btn.disabled = false; btn.textContent = won(opt.price) + " 결제하고 전체 열기"; }
+    };
+    if (btn) { btn.disabled = true; btn.textContent = "결제창을 여는 중…"; }
+    try {
+      var toss = window.TossPayments(cfg.clientKey);
+      var payment = toss.payment({ customerKey: customerKey() });
+      var r = payment.requestPayment(req);
+      if (r && typeof r.catch === "function") {
+        r.catch(function (err) {
+          reset();
+          toast("결제창을 열지 못했습니다: " + ((err && err.message) || "다시 시도해 주세요"));
+        });
+      }
+    } catch (err) {
+      reset();
+      toast("결제창을 열지 못했습니다: " + ((err && err.message) || "다시 시도해 주세요"));
+    }
+  }
+
+  /* ---------------- 크몽(Kmong) + 열람 코드 ----------------
+     사업자등록 없이 카드·간편결제를 받는 길. 구매자는 크몽에서 결제하고,
+     주문 메시지로 받은 열람 코드를 이 화면에 넣어 전체를 연다. */
+  function normCode(s) { return String(s == null ? "" : s).replace(/[\s\-_]/g, "").toUpperCase(); }
+
+  function sha256Hex(s) {
+    if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) return Promise.resolve("");
+    return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function (buf) {
+      var b = new Uint8Array(buf), out = "";
+      for (var i = 0; i < b.length; i++) out += ("0" + b[i].toString(16)).slice(-2);
+      return out;
+    }).catch(function () { return ""; });
+  }
+  function codeGate(entry) {
+    if (entry.until && Date.parse(entry.until) < Date.now()) return { ok: false, reason: "expired" };
+    if (entry.product && entry.product !== state.product) {
+      return { ok: false, reason: "wrong_product", product: entry.product };
+    }
+    return { ok: true, entry: entry };
+  }
+  function verifyCode(input) {
+    var norm = normCode(input), cfg = payCfg();
+    if (norm.length < 4) return Promise.resolve({ ok: false, reason: "short" });
+    var plain = cfg.codes.filter(function (e) { return normCode(e.code) === norm; })[0];
+    if (plain) return Promise.resolve(codeGate(plain));
+    if (!cfg.hashes.length) return Promise.resolve({ ok: false, reason: "unknown" });
+    return sha256Hex(norm).then(function (h) {
+      var hit = cfg.hashes.filter(function (e) { return e.hash === h; })[0];
+      return hit ? codeGate(hit) : { ok: false, reason: "unknown" };
+    });
+  }
+  function codeItems(entry) {
+    return (entry && entry.items && entry.items.length) ? entry.items.slice() : [state.product];
+  }
+  /* 코드 확인 → 잠금 해제 → 결과 재렌더 (결과 화면·URL 진입 공통) */
+  function applyUnlockCode(raw, opts) {
+    var code = normCode(raw);
+    return verifyCode(raw).then(function (res) {
+      if (!res.ok) return res;
+      var items = codeItems(res.entry);
+      unlockItems(items, { via: "kmong", code: code });
+      var price = 0;
+      items.forEach(function (id) { price += prod(id).price; });
+      receiptsAdd({
+        at: Date.now(), orderId: "KMONG-" + code, amount: price, items: items,
+        product: state.product, method: "kmong", code: code
+      });
+      var had = !!state.reading;
+      if (!had) {
+        if (!restoreReading()) {
+          go("home");
+          payBanner("열람 코드 <b>" + ESC(code) + "</b> 확인됨 · 명부를 적으면 전체가 열립니다.", "ok");
+          return { ok: true, restored: false };
+        }
+      } else {
+        renderResult();
+      }
+      payBanner("크몽 결제 확인 · 열람 코드 <b>" + ESC(code) + "</b> 로 전체가 열렸습니다", "ok");
+      if (!opts || !opts.silent) toast("열람 코드가 확인되어 전체를 열었습니다.");
+      setTimeout(function () {
+        var t = document.querySelector(".unlocked-head") || document.getElementById("ch-2");
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 250);
+      return { ok: true, restored: true };
+    });
+  }
+
+  function kmongOrderText(opt) {
+    var p = prod(state.product), f = state.form || {}, L = [];
+    L.push("[白夜堂 주문]");
+    L.push("상품 — " + p.name + " (" + won(opt.price) + ")");
+    L.push("이름 — " + (f.name || "(없음)"));
+    L.push("생년월일 — " + fmtDate(f) + " (" + (f.calendar === "lunar" ? "음력" + (f.leap ? "·윤달" : "") : "양력") + ")");
+    L.push("태어난 시각 — " + fmtTime(f));
+    L.push("성별 — " + (f.gender === "f" ? "여" : "남"));
+    if (state.reading) {
+      L.push("사주 — " + palja(state.reading));
+      L.push("일간 — " + WHD.STEM[state.reading.pillars.day.stem] + "(" + state.reading.dayMaster.title + ")");
+    }
+    if (f.concern) L.push("질문 — " + f.concern);
+    L.push("문의 — " + (CFG.CONTACT || ""));
+    return L.join("\n");
+  }
+
+  function kOpt() {
+    return (state._opts || []).filter(function (x) { return x.id === state.payOpt; })[0] || (state._opts || [])[0];
+  }
+
+  function openKmongOrder() {
+    state.payOpt = "single";
+    var opts = payOptions();
+    state._opts = opts;
+    var opt0 = opts[0];
+    var km = payCfg().kmongUrl;
+    var openchat = cfgOpenchat();
+    var p = prod(state.product);
+
+    openSheet('<h3 id="sheet-title">결제하고 전체 열기</h3>' +
+      '<p class="sub2">크몽에서 결제 → 받은 열람 코드 → 바로 전체 열람</p>' +
+
+      '<div class="order-steps">' +
+        '<div class="ost"><i>1</i><div><b>주문 정보를 복사</b><span>이름·생년월일시·질문이 한 번에 담깁니다</span></div></div>' +
+        '<div class="ost"><i>2</i><div><b>크몽에서 카드·간편결제</b><span>' +
+          (km ? '상품 페이지에서 결제하고 주문 정보를 메시지로 보내 주세요' : '상품 링크 준비 중 — 오픈채팅·DM으로 주문해 주세요') + '</span></div></div>' +
+        '<div class="ost"><i>3</i><div><b>받은 열람 코드 입력</b><span>코드를 넣으면 이 화면에서 바로 열립니다</span></div></div>' +
+      '</div>' +
+
+      '<div class="opts" id="pay-opts">' + opts.map(function (o, i) {
+        return '<button type="button" class="opt" data-opt="' + o.id + '" aria-pressed="' + (i === 0) + '">' +
+          '<span class="rd"></span><span class="ot"><b>' + ESC(o.name) + '</b><span>' + ESC(o.note) + ' · ' + o.items.length + '권</span></span>' +
+          '<span class="op"><b>' + won(o.price) + '</b><s>' + won(o.orig) + ' · ' + pct(o.price, o.orig) + '% 할인</s></span></button>';
+      }).join("") + '</div>' +
+
+      '<pre class="order-pre" id="kmong-pre">' + ESC(kmongOrderText(opt0)) + '</pre>' +
+      '<button class="cta" id="btn-copy-order2">1) 주문 정보 복사하기</button>' +
+
+      (km
+        ? '<a class="cta" id="btn-kmong" href="' + ESC(km) + '" target="_blank" rel="noopener">2) 크몽에서 결제하기</a>'
+        : '<div class="kmong-wait"><b>2) 크몽 상품 링크 준비 중</b><span>아직 크몽 긱 주소가 등록되지 않았습니다' +
+            (openchat ? ' — 아래 오픈채팅으로 주문해 주세요' : ' — 문의처로 주문해 주세요') + '</span></div>' +
+          (openchat ? '<a class="cta ghost-cta" id="btn-openchat2" href="' + ESC(openchat) + '" target="_blank" rel="noopener">오픈채팅으로 주문하기</a>' : '')) +
+
+      '<div class="code-box">' +
+        '<div class="code-t">3) 결제 후 받은 열람 코드</div>' +
+        '<div class="code-row">' +
+          '<input class="input" id="unlock-code" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="예: BYD2027" maxlength="40">' +
+          '<button class="cta code-go" id="btn-code">전체 열람하기</button>' +
+        '</div>' +
+        '<div class="code-err" id="code-err"></div>' +
+        '<p class="code-note">코드는 결제 후 크몽 메시지로 보내 드립니다. 코드를 넣으면 이 기기에서 ' +
+          ESC(p.name) + ' ' + p.chapters.length + '장 전체가 열립니다.</p>' +
+      '</div>' +
+
+      '<button class="cta ghost-cta" id="btn-manual">계좌이체로 주문서 받기</button>' +
+      '<div class="fine">열람을 시작하면 청약철회가 제한됩니다 · 문의 ' + ESC(CFG.CONTACT || "") + '</div>' +
+      '<button class="cancel" id="btn-cancel">닫기</button>');
+
+    $$("[data-opt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.payOpt = b.getAttribute("data-opt");
+        $$("[data-opt]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        var pre = $("#kmong-pre");
+        if (pre && kOpt()) pre.textContent = kmongOrderText(kOpt());
+      });
+    });
+    $("#btn-copy-order2").addEventListener("click", function () {
+      var o = kOpt();
+      if (!o) return;
+      copyText(kmongOrderText(o), "주문 정보를 복사했네. 크몽 메시지에 붙여 넣게.", $("#kmong-pre"));
+    });
+    $("#btn-code").addEventListener("click", function () { submitUnlockCode(false); });
+    $("#unlock-code").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); submitUnlockCode(false); }
+    });
+    $("#unlock-code").addEventListener("input", function () {
+      var err = $("#code-err"); if (err) { err.textContent = ""; err.classList.remove("on"); }
+    });
+    $("#btn-manual").addEventListener("click", openManualOrder);
+    $("#btn-cancel").addEventListener("click", closeSheet);
+  }
+
+  function submitUnlockCode(silent) {
+    var inp = $("#unlock-code"), err = $("#code-err"), btn = $("#btn-code");
+    var v = inp ? inp.value : "";
+    if (err) { err.textContent = ""; err.classList.remove("on"); }
+    if (!normCode(v)) {
+      if (err) { err.textContent = "열람 코드를 입력해 주세요."; err.classList.add("on"); }
+      if (inp) inp.focus();
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "확인 중…"; }
+    applyUnlockCode(v).then(function (res) {
+      if (btn) { btn.disabled = false; btn.textContent = "전체 열람하기"; }
+      if (res.ok) { closeSheet(); return; }
+      var why = res.reason === "expired" ? "유효 기간이 지난 코드입니다. 구매하신 곳으로 문의해 주세요."
+        : res.reason === "wrong_product" ? "이 코드는 " + prod(res.product).name + " 전용입니다. 해당 비책을 열고 코드를 넣어 주세요."
+        : res.reason === "short" ? "코드가 너무 짧습니다. 다시 확인해 주세요."
+        : "등록되지 않은 코드입니다. 주문한 상품과 코드를 다시 확인해 주세요.";
+      if (err) { err.textContent = why; err.classList.add("on"); }
+      if (inp) inp.focus();
+    });
+  }
+
+  /* ---------------- 기존 계좌이체·오픈채팅 주문서 ---------------- */
+  function openManualOrder() {
     state.payOpt = "single";
     var opts = payOptions();
     state._opts = opts;
@@ -1501,10 +2153,39 @@
   var hist0 = store.get(K_HISTORY, []);
   if (Array.isArray(hist0) && hist0.length) $("#btn-history").hidden = false;
 
+  /* 결제 successUrl/failUrl 로 돌아온 경우 — 저장된 명부로 리딩을 다시 그려 잠금을 푼다 */
+  var qs0 = null;
+  try { qs0 = new URLSearchParams(location.search); } catch (e) { qs0 = null; }
+  var codeParam = qs0 ? (qs0.get("unlock") || qs0.get("code") || "") : "";
+  var payReturned = handlePayReturn();
+  if (!payReturned && codeParam) {
+    payReturned = true;
+    applyUnlockCode(codeParam).then(function (res) {
+      if (!res.ok) {
+        var why = res.reason === "expired" ? "유효 기간이 지난 코드입니다."
+          : res.reason === "wrong_product" ? "다른 비책 전용 코드입니다."
+          : "등록되지 않은 코드입니다.";
+        payBanner("열람 코드를 확인하지 못했습니다 — " + why + " 코드를 다시 확인하거나 구매처에 문의해 주세요.", "warn");
+      }
+    });
+    cleanUrl();
+  }
+  if (!payReturned) {
+    var waits = store.get(K_WAIT, []);
+    if (Array.isArray(waits) && waits.length) {
+      var w0 = waits[0];
+      payBanner("입금을 기다리는 주문이 있습니다 — " + ESC(w0.bank || "") + " " + ESC(w0.account || "") +
+        " · " + wonTxt(w0.amount) + " · 입금이 확인되면 자동으로 열립니다.", "info");
+    }
+  }
+  startDepositWatch();
+
   // 큐에이/디버그용
   window.__BYD = {
     state: state, prod: prod, computeFor: computeFor, setReading: setReading,
     renderResult: renderResult, go: go, openDetail: openDetail, openForm: openForm,
-    unlockedMap: unlockedMap
+    unlockedMap: unlockedMap,
+    payCfg: payCfg, payEnabled: payEnabled, handlePayReturn: handlePayReturn, startTossPay: startTossPay,
+    verifyCode: verifyCode, applyUnlockCode: applyUnlockCode
   };
 })();
