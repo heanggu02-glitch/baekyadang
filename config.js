@@ -47,7 +47,7 @@ window.BYD_CONFIG = {
      전환 절차는 DEPLOY_PAYMENT.md 참고.
      ============================================================ */
   paymentMode: "kmong",
-  kmongUrl: "",
+  kmongUrl: "https://kmong.com/gig/914299",
   unlockCodes: ["BYD2027", "BAEK100"],
   unlockCodeHashes: [],
   tossClientKey: "test_ck_D4yKeq5bgrplRRJjKGArGX0lzW6Y",
