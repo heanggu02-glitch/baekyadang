@@ -1104,7 +1104,8 @@
       '<p class="rsub">' + ESC(p.name) + ' · ' + parts.length + '장 · ' + (unlocked ? "전체 열람" : "첫 3장 무료") + '</p></div>';
 
     if (state.concern) {
-      html += '<div class="rq"><b>그대가 적은 물음</b><p>' + ESC(state.concern) + '</p></div>';
+      html += '<div class="rq"><b>그대가 적은 물음</b><p>' + ESC(state.concern) + '</p>' +
+        '<span class="rq-link">이 물음에 대한 답은 마지막 장(處方)에 짧게 적었어요.</span></div>';
     }
 
     // 한눈에 보기 — 먼저 이것만 읽어도 되는 네 줄

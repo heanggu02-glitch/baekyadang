@@ -987,3 +987,4 @@ table.data.months td.tm{white-space:normal;font-size:10px;line-height:1.4}
 /* 잠긴 장 미리보기는 두 줄까지만 */
 .lock-row .lt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lock-row .lt span b{color:#f0e2c2;font-weight:600}
+.rq .rq-link{display:block;margin-top:6px;font-size:10.5px;color:var(--muted-2)}

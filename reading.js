@@ -1089,11 +1089,11 @@
             parts.length > 1
               ? "**" + parts[0].ko + "(나무)**는 새로 시작하고 키우는 쪽 — 불이 계속 타도록 장작을 넣는 역할이에요. **" + parts[1].ko + "(물)**은 흐르고 씻는 쪽 — 타는 불을 식혀 주는 역할이고요."
               : "이 달에는 " + (parts[0] ? parts[0].ko : "") + " 하나만 있어도 숨이 쉬어져요.",
-            "실제로 내 여덟 글자를 확인해 보면 — " + parts.map(function (x) { return x.han + "(" + x.ko + ")은 " + x.where; }).join(", ") + ". " +
+            "내 여덟 글자를 확인해 보면 이래요. " + parts.map(function (x) { return x.han + "(" + x.ko + ")" + (hasBatchim(x.ko) ? "은" : "는") + " " + x.where; }).join(". ") + ". " +
               (parts[0] && !parts[0].there
                 ? "그래서 **" + parts[0].ko + "을 일상에서 일부러 꺼내 써야 해요.** 새로 배우고, 계획을 세우고, 뭔가를 키우는 일이 이 사주의 충전기예요."
                 : parts[0] && parts[0].there
-                  ? "이미 절반은 갖고 태어났어요. 그 글자가 가리키는 방식 — " + parts[0].mean + " — 을 일에서 쓰면 오래 갑니다."
+                  ? "이미 절반은 갖고 태어났어요. 그 글자가 가리키는 방식(" + parts[0].mean + ")" + (hasBatchim(parts[0].mean) ? "을" : "를") + " 일에서 쓰면 오래 갑니다."
                   : ""),
             "억부로 잡은 필요한 기운은 " + EL_SHORT[ys.yongsin] + ", 계절이 요구하는 글자는 " + ieyo(need[0] ? EL_SHORT[STEM_EL[first]] : "") + ". " +
               (sameAsYong ? "둘이 같은 방향이라, 버는 방식과 회복하는 방식이 하나예요. 그 기운을 쓰는 일이 곧 개운이에요."
@@ -1127,14 +1127,14 @@
         }
         return {
           summary: list.length
-            ? "여덟 글자 안에서 서로 붙거나 부딪히는 자리가 " + acts.natal.length + "곳 있어요. 그중 " + (withD.length ? "지금 대운이 건드리는 곳은 " + withD.length + "곳이에요." : "지금 대운은 조용한 편이에요.")
+            ? "여덟 글자 안에서 서로 붙거나 부딪히는 자리가 " + acts.natal.length + "곳. " + (withD.length ? "지금 대운이 원국에 닿는 곳은 " + withD.length + "곳이에요." : "지금 대운은 조용한 편이에요.")
             : "여덟 글자가 서로 크게 부딪히지 않는 드문 구조예요 — 큰 변동보다 완만한 흐름이 이어져요.",
           paras: [
             "여덟 글자는 서로 붙기도 하고(합) 부딪히기도 해요(충). 붙으면 사람과 일이 이어지고, 부딪히면 자리가 바뀌어요.",
             "중요한 건 **부딪힘이 나쁜 게 아니라 '움직임'**이라는 점이에요. 준비된 사람에게는 이동이 기회가 되고, 준비 없는 사람에게는 사고가 돼요.",
             list.length ? "이 사주에서 눈에 띄는 자리는 아래에 정리했어요. 어느 칸에서 생기는 일인지가 중요해요 — 월주면 직장, 일주면 가까운 사람이에요." : "이 사주는 여덟 글자가 서로 부딪히지 않아요. 그래서 큰 사건보다 스스로 움직여야 변화가 생기는 편이에요.",
             cur
-              ? "지금 대운 " + josa(ganji(cur.stem, cur.branch), "eun") + " 이 중 " + withD.length + "곳을 건드려요. " +
+              ? "지금 대운 " + josa(ganji(cur.stem, cur.branch), "eun") + " 원국의 " + withD.length + "곳에 닿아요. " +
                 (withD.length ? "그 자리의 일은 한 해로 끝나지 않고 10년에 걸쳐 길게 이어져요." : "지금은 배경이 조용한 대신, 내가 움직여야 변화가 생겨요.")
               : "아직 첫 대운 전이라, 배경보다 내 선택이 더 크게 작용하는 때예요.",
             "2026년 병오년은 " + (w26.length ? "원국과 " + w26.length + "곳에서 맞물려 바쁜 해" : "원국과 직접 부딪히지 않아 바깥일로 바쁜 해") +
@@ -1374,14 +1374,14 @@
         return {
           summary: "흙이 두텁고 나무가 얇아 — **소화와 허리, 그리고 '쉬는 시간'**이 숙제예요.",
           paras: [
-            "명리에서 오행은 몸의 리듬과 대응해 읽어요. 이 사주는 " + EL_SHORT[strong] + "이 두터워 " + organ[strong] + " 쪽에 부담이 쌓이기 쉽고, " + josa(EL_SHORT[weak], "i") + " 얇아 " + organ[weak] + " 쪽이 먼저 지쳐요. 이건 진단이 아니라 생활의 경향이에요.",
-            "가장 조심할 때는 " + EL_SHORT[strong] + "이 세운에서 겹치는 달이에요. 그 달에는 잠과 식사 시간을 30분이라도 앞당겨 두면 덜 무너져요.",
+            "명리에서 오행은 몸의 리듬과 대응해 읽어요. 이 사주는 " + josa(EL_SHORT[strong], "i") + " 두터워 " + organ[strong] + " 쪽에 부담이 쌓이기 쉽고, " + josa(EL_SHORT[weak], "i") + " 얇아 " + organ[weak] + " 쪽이 먼저 지쳐요. 이건 진단이 아니라 생활의 경향이에요.",
+            "가장 조심할 때는 " + josa(EL_SHORT[strong], "i") + " 세운에서 겹치는 달이에요. 그 달에는 잠과 식사 시간을 30분이라도 앞당겨 두면 덜 무너져요.",
             "몸을 쓰는 방식은 " + (st.grade === "신강" ? "강도를 높이기보다 회복을 먼저 정하는 쪽" : "무리한 강도보다 짧고 자주 하는 쪽") + "이 맞아요. " + EL_SHORT[ys.yongsin] + "의 활동 — " +
               (ys.yongsin === 0 ? "걷기·스트레칭처럼 몸을 펴는 일" : ys.yongsin === 1 ? "햇빛을 보고 사람을 만나는 일" : ys.yongsin === 2 ? "규칙적인 식사와 같은 시간의 생활" : ys.yongsin === 3 ? "정리하고 버리는 일" : "혼자 조용히 쉬는 시간") + "이 회복을 도와요.",
             "계절 리듬은 태어난 " + season.s + "의 결을 따르세요. " + (season.e === 1 ? "여름생은 열이 오르는 오후를 피해 아침에 몸을 쓰고," : season.e === 4 ? "겨울생은 해가 짧은 때 컨디션이 처지니 아침 햇빛을 먼저 쬐고," : season.e === 0 ? "봄생은 시작이 많은 대신 마무리에서 지치니 저녁을 비워 두고," : "가을생은 건조해지는 때 호흡과 수분을 먼저 챙기고") + " 잠은 같은 시각에 드세요."
           ],
           cards: [
-            card("💚", "강점", "버티는 힘", EL_SHORT[strong] + "이 두터워 쉽게 무너지지 않아요. 대신 신호가 늦게 와요."),
+            card("💚", "강점", "버티는 힘", josa(EL_SHORT[strong], "i") + " 두터워 쉽게 무너지지 않아요. 대신 신호가 늦게 와요."),
             card("⚠️", "조심", organ[weak], josa(EL_SHORT[weak], "i") + " 얇아 " + organ[weak] + "이 먼저 지쳐요. 반복되는 신호가 있으면 병원이 먼저예요."),
             card("💡", "해볼 것", "잠 30분 앞당기기", "사주가 말하는 몸의 숙제는 결국 '회복의 시간을 먼저 정하는 일'이에요.")
           ],
@@ -1397,24 +1397,39 @@
         var y = ys.yongsin;
         var firstMark = marks[0];
         var gisinMonths = months.filter(function (x) { return BRANCH_EL[x.branch] === ys.gisin || STEM_EL[x.stem] === ys.gisin; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        var gisinKey = {};
+        gisinMonths.forEach(function (k) { gisinKey[k] = 1; });
+        var goodMonths = months.filter(function (x) {
+          var k = x.y + "년 " + x.m + "월";
+          return monthLight(x) === "green" && !gisinKey[k];
+        }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        var paras = [
+          "개운은 큰 부적이 아니라 작은 반복이에요. 이 사주에 필요한 기운은 " + EL_PLAIN[y] + ", 계절이 요구하는 글자는 " + jh.needKo.join("·") + "예요.",
+          "색은 " + colorByEl[y] + ", 방향은 " + dirByEl[y] + ", 활동은 " + actByEl[y] + " — 눈에 보이는 곳에 하나씩만 두세요. 한꺼번에 다 하려고 하면 오래 못 가요.",
+          "사람으로 보면, " + EL_SHORT[y] + "의 결을 가진 사람 — " + (y === 0 ? "시작을 잘하는" : y === 1 ? "표현이 밝은" : y === 2 ? "약속을 지키는" : y === 3 ? "정리가 빠른" : "생각이 깊은") + " 사람과 함께할 때 결정이 덜 흔들려요.",
+          gisinMonths.length ? "기신 " + josa(EL_SHORT[ys.gisin], "i") + " 겹치는 달은 " + gisinMonths.join(", ") + "이에요. 이 달에는 새 계약·새 인연·큰 지출을 피하고, 이미 한 일을 마무리하는 데 쓰세요." : "기신이 겹치는 달은 두드러지지 않아요. 그래서 지금이 습관을 바꾸기에 가장 조용한 때예요."
+        ];
+        var cards = [
+          card("💚", "오늘부터", actByEl[y], "크게 바꾸지 않아도 돼요. 이번 주에 한 번이면 충분해요."),
+          card("⚠️", "피할 것", EL_SHORT[ys.gisin] + "의 과함", "기신이 과해지는 때에 판단이 흐려져요. 큰 결정은 그 달을 피하세요."),
+          card("💡", "기억할 것", "더하기보다 빼기", "개운은 무엇을 더하는 일보다, 무엇을 줄이는 일에서 먼저 와요.")
+        ];
+        if (ctx.concern) {
+          paras.push("그대가 적은 물음 — ‘" + ctx.concern + "’ — 에 방향만 짚어 볼게요. 이 사주는 " + st.grade + "이라 " + josa(EL_SHORT[ys.gisin], "i") + " 과해지는 때 판단이 흐려져요. 그래서 " +
+            (gisinMonths.length ? gisinMonths.join(", ") + "에는 결정을 미루고, " : "") +
+            (goodMonths.length ? goodMonths.join(", ") + "에 결정하세요." : "결이 좋은 달에 결정하세요.") +
+            " 답을 미루는 게 회피가 아니라, 나쁜 달을 피하는 일이에요.");
+          cards.push(card("💡", "물음에 대한 답", "결정의 달을 고르세요", (gisinMonths.length ? gisinMonths.join(", ") + "은 피하고, " : "") + (goodMonths.length ? goodMonths.join(", ") + "에 결정하면 흔들림이 적어요." : "결이 좋은 달에 결정하세요.")));
+        }
         return {
           summary: "처방은 거창하지 않아요. **" + josa(EL_SHORT[y], "eul") + " 일상에 하나 두는 것** — 색은 " + colorByEl[y] + ", 방향은 " + dirByEl[y] + ", 활동은 " + actByEl[y] + ".",
-          paras: [
-            "개운은 큰 부적이 아니라 작은 반복이에요. 이 사주에 필요한 기운은 " + EL_PLAIN[y] + ", 계절이 요구하는 글자는 " + jh.needKo.join("·") + "예요.",
-            "색은 " + colorByEl[y] + ", 방향은 " + dirByEl[y] + ", 활동은 " + actByEl[y] + " — 눈에 보이는 곳에 하나씩만 두세요. 한꺼번에 다 하려고 하면 오래 못 가요.",
-            "사람으로 보면, " + EL_SHORT[y] + "의 결을 가진 사람 — " + (y === 0 ? "시작을 잘하는" : y === 1 ? "표현이 밝은" : y === 2 ? "약속을 지키는" : y === 3 ? "정리가 빠른" : "생각이 깊은") + " 사람과 함께할 때 결정이 덜 흔들려요.",
-            gisinMonths.length ? "기신 " + josa(EL_SHORT[ys.gisin], "i") + " 겹치는 달은 " + gisinMonths.join(", ") + "이에요. 이 달에는 새 계약·새 인연·큰 지출을 피하고, 이미 한 일을 마무리하는 데 쓰세요." : "기신이 겹치는 달은 두드러지지 않아요. 그래서 지금이 습관을 바꾸기에 가장 조용한 때예요."
-          ],
+          paras: paras,
           steps: [
             { n: "1", range: "1~30일", text: actByEl[y] + "를 주 1회, 정해진 요일에 해요. 요일을 정하는 게 절반이에요." },
             { n: "2", range: "31~60일", text: "그 요일을 지키면서, 지출과 약속을 하나씩 줄여요. 기신인 " + josa(EL_SHORT[ys.gisin], "i") + " 덜 쓰는 거예요." },
             { n: "3", range: "61~90일", text: "60일 동안 남은 것을 적고, " + (firstMark ? firstMark.y + "년 " + firstMark.m + "월(" + firstMark.mark + ")" : "다음 문턱의 달") + "에 할 결정을 미리 적어 둬요." }
           ],
-          cards: [
-            card("💚", "오늘부터", actByEl[y], "크게 바꾸지 않아도 돼요. 이번 주에 한 번이면 충분해요."),
-            card("⚠️", "피할 것", EL_SHORT[ys.gisin] + "의 과함", "기신이 과해지는 때에 판단이 흐려져요. 큰 결정은 그 달을 피하세요."),
-            card("💡", "기억할 것", "더하기보다 빼기", "개운은 무엇을 더하는 일보다, 무엇을 줄이는 일에서 먼저 와요.")
-          ],
+          cards: cards,
           quote: m.advice || "좋은 운은 큰일이 아니라 작은 습관을 통해 들어와요."
         };
       },
