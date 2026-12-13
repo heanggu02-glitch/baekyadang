@@ -257,7 +257,7 @@
 
   function priceLine(p, cls) {
     return '<div class="' + (cls || "price") + '"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s><i>' +
-      pct(p.price, p.orig) + '% 덜어</i></div>';
+      pct(p.price, p.orig) + '% 할인</i></div>';
   }
 
   function renderBest() {
@@ -315,7 +315,7 @@
       return '<button class="bundle" data-bundle="' + b.id + '">' +
         '<span class="bi">' + (b.items.length >= 8 ? "八" : b.items.length) + '</span>' +
         '<div class="bt"><b>' + ESC(b.name) + '</b><span>' + ESC(b.note) + ' · ' + ESC(b.badge) + '</span></div>' +
-        '<div class="bp"><b>' + won(b.price) + '</b><s>' + won(b.orig) + '</s><em>' + pct(b.price, b.orig) + '% 덜어</em></div>' +
+        '<div class="bp"><b>' + won(b.price) + '</b><s>' + won(b.orig) + '</s><em>' + pct(b.price, b.orig) + '% 할인</em></div>' +
         '</button>';
     }).join("");
     $$("[data-bundle]").forEach(function (b) {
@@ -356,7 +356,7 @@
         '<h1>' + ESC(p.name) + '</h1><div class="who">' + ESC(ps.role) + ' · ' + ESC(p.volume) + '</div></div></div>' +
       '<div class="d-body">' +
         '<div class="d-price"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s>' +
-          '<span class="off">' + pct(p.price, p.orig) + '% 덜어</span><em>' + won(p.orig - p.price) + ' 절약</em></div>' +
+          '<span class="off">' + pct(p.price, p.orig) + '% 할인</span><em>' + won(p.orig - p.price) + ' 절약</em></div>' +
         '<div class="d-promise">' + ESC(p.promise) + '</div>' +
         '<div class="d-meta"><span><b>구성</b> ' + ESC(p.volume) + '</span>' +
           '<span><b>무료</b> 첫 3장</span><span><b>화자</b> ' + ESC(ps.name) + '</span></div>' +
@@ -1187,7 +1187,7 @@
       html += '<div class="unlock reveal"><div class="seal-mark">祕</div>' +
         '<h3>남은 ' + lockedList.length + '장,<br>이어서 펼쳐 볼까</h3>' +
         '<p class="p">' + ESC(p.name) + ' · ' + ESC(p.volume) + '</p>' +
-        '<div class="amt"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s><em>' + pct(p.price, p.orig) + '% 덜어</em></div>' +
+        '<div class="amt"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s><em>' + pct(p.price, p.orig) + '% 할인</em></div>' +
         '<button class="cta" id="btn-unlock">주문서 만들고 복사하기 <small>계좌이체</small></button>' +
         ((window.BYD_CONFIG || {}).preview !== false ? '<button class="cta ghost-cta" id="btn-preview2">체험판으로 전체 열어 보기</button>' : '') +
         '<p class="tiny">오픈채팅 · 계좌이체 선오픈 — 입금 확인 후 ' + ESC((window.BYD_CONFIG || {}).replyHours || "24") + '시간 내 발송. 열람 시작 시 청약철회 제한.</p></div>';
@@ -1355,7 +1355,7 @@
       '<div class="opts" id="pay-opts">' + opts.map(function (o, i) {
         return '<button class="opt" data-opt="' + o.id + '" aria-pressed="' + (i === 0) + '">' +
           '<span class="rd"></span><span class="ot"><b>' + ESC(o.name) + '</b><span>' + ESC(o.note) + ' · ' + o.items.length + '권</span></span>' +
-          '<span class="op"><b>' + won(o.price) + '</b><s>' + won(o.orig) + ' · ' + pct(o.price, o.orig) + '% 덜어</s></span></button>';
+          '<span class="op"><b>' + won(o.price) + '</b><s>' + won(o.orig) + ' · ' + pct(o.price, o.orig) + '% 할인</s></span></button>';
       }).join("") + '</div>' +
 
       '<div class="order-steps">' +
