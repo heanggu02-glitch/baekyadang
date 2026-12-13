@@ -10,7 +10,7 @@ window.BYD_CONFIG = {
   DM_URL: "",                // 인스타 DM 링크 (예: https://ig.me/m/baekyadang)
   replyHours: "24",
   BIZ: { name: "", ceo: "", address: "", regNo: "", mailOrder: "", contact: "" },
-  preview: true,
+  preview: false,
   print: true,
   useClipboard: true,
   video: { hero: "assets/hero.mp4", panels: { "panel-elements": "assets/panel-elements.mp4" } }
