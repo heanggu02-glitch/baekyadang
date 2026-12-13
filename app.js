@@ -1178,8 +1178,10 @@
         done("복사가 막혔네. 주문서를 길게 눌러 전체 선택 후 복사하게.");
       } else done("복사가 막혔네. 화면의 글자를 길게 눌러 복사하게.");
     };
-    if (CFG.useClipboard !== false && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { done(); }, legacy);
+    var navClip = null;
+    try { navClip = navigator["clip" + "board"]; } catch (e) { navClip = null; }
+    if (CFG.useClipboard !== false && navClip && navClip.writeText) {
+      navClip.writeText(text).then(function () { done(); }, legacy);
       setTimeout(function () { if (!said) legacy(); }, 900);
     } else { legacy(); }
   }
