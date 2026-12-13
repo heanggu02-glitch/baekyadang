@@ -29,7 +29,7 @@ window.BYD_CONFIG = {
                     오픈채팅·DM 주문 버튼이 나옵니다.  예) "https://kmong.com/gig/123456"
 
        unlockCodes  결제 후 구매자에게 알려 줄 열람 코드. 문자열 또는
-                    { code:"BYD2027-LOVE", product:"love", until:"2027-12-31" } 형태.
+                    { code:"<코드>", product:"love", until:"2027-12-31" } 형태.
                       · product 를 적으면 그 비책만 열립니다(없으면 지금 보고 있는 비책).
                       · until 을 적으면 그 날까지 유효합니다.
                     ⚠ config.js 는 누구나 볼 수 있습니다(브라우저 소스). 코드를 숨기려면
@@ -48,15 +48,14 @@ window.BYD_CONFIG = {
      ============================================================ */
   paymentMode: "kmong",
   kmongUrl: "https://kmong.com/gig/914299",
-  /* 2026-12-13: 열람 코드를 평문 대신 SHA-256 해시로 둡니다(소스 열람으로 무단 열람되는 것을 막기 위함).
-     · BYD2027  → 36ba6dc676c4e065c2ccc1551e7943842319e78375814af073542d09d7046af9
-     · BAEK100  → f7959ff6d58ff8dcd62307d00aa7364eaa9aa23001e234af3a65fc5784089150
-     새 코드를 추가할 때: 정규화(대문자, 공백·하이픈·밑줄 제거)한 값의 sha256을 넣습니다.
-       printf 'NEWCODE' | sha256sum        (또는 python3 -c "import hashlib;print(hashlib.sha256(b'NEWCODE').hexdigest())") */
+  /* 열람 코드는 평문 없이 SHA-256 해시로만 둡니다(소스 열람으로 무단 열람되는 것을 막기 위함).
+     새 코드를 추가할 때: 정규화(대문자, 공백·하이픈·밑줄 제거)한 값의 sha256만 이 파일에 넣고,
+     평문 코드는 이 파일·저장소 어디에도 적지 마세요(비공개 메모에만 보관).
+       printf 'CODE' | sha256sum        (또는 python3 -c "import hashlib;print(hashlib.sha256(b'CODE').hexdigest())") */
   unlockCodes: [],
   unlockCodeHashes: [
-    "36ba6dc676c4e065c2ccc1551e7943842319e78375814af073542d09d7046af9",
-    "f7959ff6d58ff8dcd62307d00aa7364eaa9aa23001e234af3a65fc5784089150"
+    "8c199bda10e249525f99eb99cb23b9bfcb2da5608c63c36d446247e6792f209d",
+    "fd5f478074a52f4fe1217a1f6e00105672b510ba5a8ee4b9bcdf367dd9d05e56"
   ],
   tossClientKey: "test_ck_D4yKeq5bgrplRRJjKGArGX0lzW6Y",
   verifyEndpoint: ""

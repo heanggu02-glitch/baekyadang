@@ -1945,7 +1945,7 @@
       '<div class="code-box">' +
         '<div class="code-t">3) 결제 후 받은 열람 코드</div>' +
         '<div class="code-row">' +
-          '<input class="input" id="unlock-code" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="예: BYD2027" maxlength="40">' +
+          '<input class="input" id="unlock-code" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="열람 코드를 입력해 주세요" maxlength="40">' +
           '<button class="cta code-go" id="btn-code">전체 열람하기</button>' +
         '</div>' +
         '<div class="code-err" id="code-err"></div>' +
