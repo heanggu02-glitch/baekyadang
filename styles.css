@@ -989,3 +989,8 @@ table.data.months td.tm{white-space:normal;font-size:10px;line-height:1.4}
 .lock-row .lt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lock-row .lt span b{display:inline;font-size:inherit;color:#f0e2c2;font-weight:600}
 .rq .rq-link{display:block;margin-top:6px;font-size:10.5px;color:var(--muted-2)}
+.mosaic-wrap{position:relative;margin:14px 0 8px;border-radius:16px;overflow:hidden;border:1px solid rgba(215,179,106,.18)}
+.mosaic-blur{filter:blur(6px);-webkit-filter:blur(6px);opacity:.48;user-select:none;-webkit-user-select:none;pointer-events:none;max-height:300px;overflow:hidden}
+.mosaic-veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(180deg,rgba(12,14,22,.15) 0%,rgba(12,14,22,.82) 100%)}
+.mosaic-veil span{display:inline-block;padding:10px 16px;border-radius:999px;background:rgba(19,22,34,.92);border:1px solid rgba(215,179,106,.45);color:#f3dca5;font-size:13px;font-weight:600;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.lock-row .blur-txt{filter:blur(4px);-webkit-filter:blur(4px);opacity:.65;user-select:none;-webkit-user-select:none}

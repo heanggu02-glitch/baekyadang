@@ -1094,7 +1094,7 @@
     var data = state.reading, p = prod(state.product), ps = personaOf(p);
     var parts = state.chapters || [];
     var unlocked = isUnlocked(p.id);
-    var free = 3;
+    var free = 1;
     var body = $("#result-body");
     $("#rb-sub").textContent = p.name + " · " + ps.name;
 
@@ -1107,7 +1107,7 @@
       '<span>' + (data.input.gender === "f" ? "여" : "남") + ' · ' + data.age + '세</span>' +
       (state.concern ? '<span>물음 1</span>' : '') +
       '</div><h2>' + ESC(data.dayMaster.title) + ',<br>그대의 여덟 글자</h2>' +
-      '<p class="rsub">' + ESC(p.name) + ' · ' + parts.length + '장 · ' + (unlocked ? "전체 열람" : "첫 3장 무료") + '</p></div>';
+      '<p class="rsub">' + ESC(p.name) + ' · ' + parts.length + '장 · ' + (unlocked ? "전체 열람" : "첫 1장 무료") + '</p></div>';
 
     if (state.concern) {
       html += '<div class="rq"><b>그대가 적은 물음</b><p>' + ESC(state.concern) + '</p>' +
@@ -1142,7 +1142,18 @@
         if (!locked) html += ohaengBlock(data, state.partner);
         return;
       }
-      if (locked) return; // 잠긴 장은 아래 목록에서 한 번에 보여 준다
+      if (locked) {
+        if (i === free) {
+          var mosaicExtra = '';
+          if (ch.daeunList) mosaicExtra += daeunListHTML(ch.daeunList);
+          if (ch.months) mosaicExtra += monthListHTML(ch.months);
+          html += '<div class="mosaic-wrap" aria-hidden="true">' +
+            '<div class="mosaic-blur">' + chapterHTML(ch, i, false, mosaicExtra) + '</div>' +
+            '<div class="mosaic-veil"><span>🔒 2장부터는 결제 후 선명하게 열립니다</span></div>' +
+            '</div>';
+        }
+        return; // 나머지 잠긴 장은 아래 목록에서 모자이크와 함께 보여 준다
+      }
       var extra = '';
       if (ch.daeunList) extra += daeunListHTML(ch.daeunList);
       if (ch.months) extra += monthListHTML(ch.months);
@@ -1163,10 +1174,10 @@
         '<div class="pm-fx" aria-hidden="true"></div>' +
         '<div class="caption">인연은 붉은 실로, 재물은 금빛으로.<br>남은 장은 여기서 이어진다.</div></div>' +
         '<div class="locked"><div class="lock-list"><div class="lock-head"><b>남은 ' + lockedList.length + '장</b>' +
-        '<span>첫 3장을 다 읽으셨네</span></div>' +
+        '<span>첫 장을 다 읽으셨네</span></div>' +
         lockedList.map(function (ch) {
           return '<div class="lock-row"><span class="ln">第 ' + ch.n + ' 章</span><div class="lt"><b>' + ESC(ch.title) + '</b>' +
-            '<span>' + md(ch.summary || ch.lead || "") + '</span></div><i>🔒</i></div>';
+            '<span class="blur-txt">' + md(ch.summary || ch.lead || "") + '</span></div><i>🔒</i></div>';
         }).join("") + '</div></div>';
       html += '<div class="unlock reveal"><div class="seal-mark">祕</div>' +
         '<h3>남은 ' + lockedList.length + '장,<br>이어서 펼쳐 볼까</h3>' +
