@@ -848,7 +848,7 @@
     });
     var jjRow = row("지장간", function (pl, k) {
       var jj = (data.jijang && data.jijang[k]) || [];
-      return '<td class="jj' + (k === "day" ? " me" : "") + '">' + jj.map(function (j) { return WHD.STEM[stemIndex(j.stem)]; }).join(" ") + '</td>';
+      return '<td class="jj' + (k === "day" ? " me" : "") + '">' + jj.map(function (j) { return KO_STEM[stemIndex(j.stem)]; }).join(" ") + '</td>';
     });
     var unsRow = row("12운성", function (pl, k) {
       return '<td class="uns' + (k === "day" ? " me" : "") + '">' + ((data.unsung && data.unsung[k]) || "") + '</td>';
@@ -863,6 +863,7 @@
       '<span>' + WHD.STEM[p.year.stem] + WHD.BRANCH[p.year.branch] + '년 · ' +
       (data.sals && data.sals.length ? data.sals.join(" ") : (WHD.ANIMAL[p.year.branch] + "띠")) + '</span></div>' +
       '<table class="wt">' + thead + '<tbody>' + sipRow + stemRow + branchRow + jjRow + unsRow + salRow + '</tbody></table>' +
+      '<div class="wonguk-guide">가로 네 칸이 년·월·일·시예요. 세로는 십성 → 천간 → 지지 → 숨은 글자(지장간) → 12운성 → 신살 순서이고, 가운데 굵은 칸이 \'나(일간)\'예요.</div>' +
       '<div class="wonguk-foot">일간 ' + WHD.STEM[dm] + '(' + KO_STEM[dm] + ') · ' + ESC(data.dayMaster.title) + ' · ' +
       ESC(data.hourNote) + '</div>' +
       ((data.sinsal && data.sinsal.length) ? '<div class="sal-row">' + data.sinsal.map(function (s) {
@@ -935,20 +936,147 @@
       '<div class="tbl-foot">달의 간지는 그 달 15일 정오의 월주(절기 기준)입니다. 표시가 있는 달이 먼저 볼 지점입니다.</div></div>';
   }
 
-  function chapterHTML(ch, idx, locked) {
+  var LIGHT_KO = { green: "좋은 달", amber: "무난한 달", red: "조심할 달" };
+  function monthListHTML(rows) {
+    var n = { green: 0, amber: 0, red: 0 };
+    rows.forEach(function (r) { n[r.light] = (n[r.light] || 0) + 1; });
+    return '<div class="mcal">' +
+      '<div class="mcal-legend"><span><i class="dot green"></i>좋은 달 ' + n.green + '</span>' +
+      '<span><i class="dot amber"></i>무난한 달 ' + n.amber + '</span>' +
+      '<span><i class="dot red"></i>조심할 달 ' + n.red + '</span></div>' +
+      '<div class="mlist">' + rows.map(function (r) {
+        return '<div class="mrow ' + r.light + '">' +
+          '<span class="mdot ' + r.light + '" aria-label="' + (LIGHT_KO[r.light] || '') + '"></span>' +
+          '<div class="mwhen"><b>' + r.y + '.' + (r.m < 10 ? "0" + r.m : r.m) + '</b><span>' + ESC(r.han) + '</span></div>' +
+          '<div class="mwhat"><b>' + ESC(r.title) + '</b><p>' + ESC(r.advice) + '</p></div></div>';
+      }).join("") + '</div>' +
+      '<div class="tbl-foot">달의 간지는 그 달 15일 정오의 월주(절기 기준)예요. 색은 그 달의 결을 한눈에 보라고 붙인 표시일 뿐, 좋고 나쁨을 재는 점수는 아니에요.</div></div>';
+  }
+
+  function daeunListHTML(rows) {
+    return '<div class="dlist">' + rows.map(function (r) {
+      return '<div class="drow' + (r.now ? " now" : "") + '">' +
+        '<div class="dage"><b>' + r.fromAge + '–' + r.toAge + '세</b><span>' + r.fromYear + '–' + r.toYear + '</span></div>' +
+        '<div class="dbody"><div class="dtop"><b>' + ESC(r.han) + '</b><span>' + ESC(r.sip) + ' · ' + ESC(r.uns) + '</span>' +
+        (r.now ? '<em>지금</em>' : '') + '</div><p>' + ESC(r.theme) + '</p></div></div>';
+    }).join("") + '</div>';
+  }
+
+  function briefOne(s, max) {
+    var t = String(s || "").replace(/\*\*/g, "");
+    var cut = t.split(". ")[0];
+    if (cut.length > (max || 62)) cut = cut.slice(0, (max || 62) - 1) + "…";
+    return cut;
+  }
+  function atAGlance(parts) {
+    var by = {};
+    parts.forEach(function (c) { by[c.role] = c; });
+    var rows = [
+      { k: "나는 어떤 사람", c: by.ilgan, icon: "☀️" },
+      { k: "가장 센 기운", c: by.ohaeng, icon: "⚖️" },
+      { k: "지금 10년", c: by.daewun, icon: "🕰️" },
+      { k: "2027년", c: by.seun, icon: "🚪" }
+    ].filter(function (x) { return x.c && x.c.summary; });
+    if (!rows.length) return '';
+    return '<div class="glance reveal"><div class="glance-head"><b>한눈에 보기</b><span>먼저 이것만 읽어도 돼요</span></div>' +
+      rows.map(function (x) {
+        return '<div class="glance-row"><span class="gi" aria-hidden="true">' + x.icon + '</span>' +
+          '<div><b>' + ESC(x.k) + '</b><p>' + md(briefOne(x.c.summary, 70)) + '</p></div></div>';
+      }).join("") + '</div>';
+  }
+
+  function shortJump(t) {
+    var s = String(t || "").split(" — ")[0];
+    return s.length > 12 ? s.slice(0, 11) + "…" : s;
+  }
+  function fillJump(parts, free, unlocked) {
+    var track = $("#jump-track"), nav = $("#jump-nav");
+    if (!track || !nav) return;
+    var list = parts.filter(function (ch, i) { return i < free || unlocked; });
+    track.innerHTML = list.map(function (ch) {
+      return '<button class="jpill" data-jp="ch-' + ch.n + '"><i>' + ch.n + '</i>' + ESC(shortJump(ch.title)) + '</button>';
+    }).join("");
+    nav.hidden = !list.length;
+    $$("#jump-track .jpill").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var t = document.getElementById(b.getAttribute("data-jp"));
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }
+  var jumpIO = null, jumpBound = false;
+  function spyJump() {
+    if (jumpIO) { jumpIO.disconnect(); jumpIO = null; }
+    if (!("IntersectionObserver" in window)) return;
+    var pills = $$("#jump-track .jpill"), track = $("#jump-track");
+    if (!pills.length) return;
+    if (!jumpBound) {
+      jumpBound = true;
+      window.addEventListener("scroll", function () {
+        if (document.body.dataset.view !== "result") return;
+        if (window.scrollY > 140) return;
+        $$("#jump-track .jpill").forEach(function (p) { p.classList.remove("on"); });
+        var tr = $("#jump-track");
+        if (tr) { try { tr.scrollTo({ left: 0, behavior: "smooth" }); } catch (e) { tr.scrollLeft = 0; } }
+      }, { passive: true });
+    }
+    jumpIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var id = en.target.id;
+        pills.forEach(function (p) {
+          var on = p.getAttribute("data-jp") === id;
+          p.classList.toggle("on", on);
+          if (on && track) {
+            var left = p.offsetLeft - track.clientWidth / 2 + p.offsetWidth / 2;
+            try { track.scrollTo({ left: Math.max(0, left), behavior: "smooth" }); } catch (e) { track.scrollLeft = left; }
+          }
+        });
+      });
+    }, { rootMargin: "-46% 0px -48% 0px", threshold: 0 });
+    $$("#result-body .chapter[id]").forEach(function (s) { jumpIO.observe(s); });
+  }
+
+  function cardHTML(c) {
+    var cls = c.icon === "💚" ? "good" : (c.icon === "⚠️" ? "warn" : "do");
+    return '<div class="acard ' + cls + '"><span class="ai" aria-hidden="true">' + c.icon + '</span>' +
+      '<div class="ab"><span class="ak">' + ESC(c.kind) + '</span>' +
+      '<b class="at">' + ESC(c.title) + '</b>' +
+      '<p class="ap">' + md(c.text) + '</p></div></div>';
+  }
+  function listHTML(list) {
+    return '<div class="plist">' + list.map(function (x) {
+      if (x.badge) {
+        return '<div class="pl-row stack"><span class="pl-badge">' + ESC(x.badge) + '</span>' +
+          (x.k ? '<b class="pl-t">' + ESC(x.k) + '</b>' : '') +
+          '<p class="pl-p">' + md(x.text) + '</p></div>';
+      }
+      return '<div class="pl-row">' + (x.k ? '<b class="pl-t">' + ESC(x.k) + '</b>' : '') +
+        '<p class="pl-p">' + md(x.text) + '</p></div>';
+    }).join("") + '</div>';
+  }
+  function stepsHTML(steps) {
+    return '<div class="steps">' + steps.map(function (s) {
+      return '<div class="step"><i>' + ESC(s.n) + '</i><div><b>' + ESC(s.range) + '</b><p>' + md(s.text) + '</p></div></div>';
+    }).join("") + '</div>';
+  }
+  function chapterHTML(ch, idx, locked, extra) {
     var tag = "第 " + ch.n + " 章";
     if (locked) {
       return '<div class="lock-row"><span class="ln">' + tag + '</span><div class="lt"><b>' + ESC(ch.title) + '</b>' +
-        '<span>' + ESC(ch.lead) + '</span></div><i>🔒</i></div>';
+        '<span>' + md(ch.summary || ch.lead || "") + '</span></div><i>🔒</i></div>';
     }
-    var body = '<section class="chapter reveal" id="ch-' + ch.n + '"><div class="chapter-body">' +
-      '<span class="ch-tag">' + tag + (idx === 0 ? '' : '') + '</span>' +
+    return '<section class="chapter reveal" id="ch-' + ch.n + '"><div class="chapter-body">' +
+      '<span class="ch-tag">' + tag + (ch.tag ? ' · ' + ESC(ch.tag) : '') + '</span>' +
       '<h2 class="ch-title">' + ESC(ch.title) + '</h2>' +
-      '<p class="ch-lead">' + ESC(ch.lead) + '</p>' +
-      '<div class="prose">' + ch.paras.map(function (t) { return "<p>" + md(t) + "</p>"; }).join("") + '</div>' +
+      (ch.summary ? '<div class="takeaway"><span class="tk-label">한 줄 요약</span><p>' + md(ch.summary) + '</p></div>' : '') +
+      '<div class="prose">' + (ch.paras || []).map(function (t) { return "<p>" + md(t) + "</p>"; }).join("") + '</div>' +
+      (ch.list ? listHTML(ch.list) : '') +
+      (ch.steps ? stepsHTML(ch.steps) : '') +
+      (extra || '') +
+      (ch.cards && ch.cards.length ? '<div class="acards">' + ch.cards.map(cardHTML).join("") + '</div>' : '') +
       (ch.quote ? '<div class="quote">' + ESC(ch.quote) + '</div>' : '') +
       '</div></section>';
-    return body;
   }
   // **강조** 만 굵게. 나머지는 이스케이프.
   function md(t) {
@@ -979,6 +1107,9 @@
       html += '<div class="rq"><b>그대가 적은 물음</b><p>' + ESC(state.concern) + '</p></div>';
     }
 
+    // 한눈에 보기 — 먼저 이것만 읽어도 되는 네 줄
+    html += atAGlance(parts);
+
     // 1화 패널 + 인사
     html += '<section class="chapter reveal" style="padding-top:18px">' +
       '<div class="panelimg reveal"><div class="p-shift"><div class="p-kb">' +
@@ -1005,9 +1136,10 @@
         return;
       }
       if (locked) return; // 잠긴 장은 아래 목록에서 한 번에 보여 준다
-      html += chapterHTML(ch, i, false);
-      if (ch.table === "daeun") html += daewunTable(data);
-      if (ch.table === "monthly") html += monthlyTable(data);
+      var extra = '';
+      if (ch.daeunList) extra += daeunListHTML(ch.daeunList);
+      if (ch.months) extra += monthListHTML(ch.months);
+      html += chapterHTML(ch, i, false, extra);
       if (unlocked && i === free + 4) {
         html += '<div class="panelimg reveal" style="margin-top:24px"><div class="p-shift"><div class="p-kb">' +
           panelMedia("panel-scroll", "두루마리에서 여덟 글자가 별이 되어 흩날리는 장면") + '</div></div>' +
@@ -1027,7 +1159,7 @@
         '<span>첫 3장을 다 읽으셨네</span></div>' +
         lockedList.map(function (ch) {
           return '<div class="lock-row"><span class="ln">第 ' + ch.n + ' 章</span><div class="lt"><b>' + ESC(ch.title) + '</b>' +
-            '<span>' + ESC(ch.lead) + '</span></div><i>🔒</i></div>';
+            '<span>' + md(ch.summary || ch.lead || "") + '</span></div><i>🔒</i></div>';
         }).join("") + '</div></div>';
       html += '<div class="unlock reveal"><div class="seal-mark">祕</div>' +
         '<h3>남은 ' + lockedList.length + '장,<br>이어서 펼쳐 볼까</h3>' +
@@ -1072,7 +1204,7 @@
       });
     });
 
-    requestAnimationFrame(function () { animateBars(); observeReveal(); setupMotion(); });
+    requestAnimationFrame(function () { animateBars(); observeReveal(); setupMotion(); fillJump(parts, free, unlocked); spyJump(); });
   }
 
   function animateBars() {

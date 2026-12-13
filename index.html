@@ -143,12 +143,15 @@
 
   <!-- ================= 결과 ================= -->
   <div id="v-result" class="view">
-    <div class="reading-bar">
-      <button class="back" id="btn-back" aria-label="당으로 돌아가기">←</button>
-      <div class="t">그대의 여덟 글자<small id="rb-sub">白夜堂 READING</small></div>
-      <button class="idx" id="btn-toc">목차</button>
+    <div class="readtop">
+      <div class="reading-bar">
+        <button class="back" id="btn-back" aria-label="당으로 돌아가기">←</button>
+        <div class="t">그대의 여덟 글자<small id="rb-sub">白夜堂 READING</small></div>
+        <button class="idx" id="btn-toc">목차</button>
+      </div>
+      <div class="progress"><i id="progress-i"></i></div>
+      <div class="jump" id="jump-nav" hidden><div class="jump-track" id="jump-track"></div></div>
     </div>
-    <div class="progress"><i id="progress-i"></i></div>
     <div id="result-body"></div>
   </div>
 </div>

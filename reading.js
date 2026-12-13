@@ -710,6 +710,10 @@
     if (c < 0xAC00 || c > 0xD7A3) return false;
     return (c - 0xAC00) % 28 > 0;
   }
+  function ieyo(word) {
+    var w = String(word || "");
+    return w + (hasBatchim(w) ? "이에요" : "예요");
+  }
   function josa(word, kind) {
     var has = hasBatchim(word);
     if (kind === "i") return word + (has ? "이" : "가");
@@ -732,545 +736,197 @@
     };
   }
 
-  /* ================= 12. 장 생성 ================= */
-  function buildChapters(r, product, ctx) {
-    ctx = ctx || {};
-    var m = masterOf(r);
-    var p = r.pillars, el = r.elements, st = r.strength, ys = r.yongsin;
-    var dm = p.day.stem;
-    var jh = johu(dm, p.month.branch);
-    var cl = climateOf(r);
-    var acts = analyze(r);
-    var out = [];
+  /* ================= 12. 장 생성 — 쉬운 말 풀이 =================
+     계산(1~11장)은 그대로 두고, 문장과 구조만 다시 쓴다.
+     모든 장은 { title, tag, summary, paras[], cards[], list? } 로 나간다.
+       summary — 그 장을 한 문장으로 줄인 '한 줄 요약'
+       tag     — 고전 용어는 작은 라벨로만 (예: 調候 · 계절의 균형)
+       paras   — 2~3문장짜리 짧은 문단
+       cards   — 💚 강점 / ⚠️ 조심 / 💡 해볼 것 세 칸            */
 
-    var R = {
-      wonguk: function () {
-        var season = seasonOf(p.month.branch);
-        var jjDay = jijanggan(p.day.branch).map(function (j) { return STEM[j.idx] + "(" + j.role + ")"; }).join(" · ");
-        var unsList = ["year", "month", "day", "hour"].filter(function (k) { return p[k]; }).map(function (k) {
-          return pillarName(k) + " " + bJ(p[k].branch, "eun") + " " + unsung(dm, p[k].branch);
-        }).join(", ");
-        var salText = (r.sinsal && r.sinsal.length)
-          ? r.sinsal.map(function (s) { return s.name + "(" + s.where.join("·") + ")"; }).join(", ") + "이 있습니다."
-          : "두드러진 신살은 없습니다. 여덟 글자가 크게 기울지 않았다는 뜻입니다.";
-        var salNote = (r.sinsal || []).map(function (s) { return s.name + " — " + (SAL_NOTE[s.name] || ""); }).join(" ");
-        var jjAll = ["year", "month", "day", "hour"].filter(function (k) { return p[k]; }).map(function (k) {
-          var list = jijanggan(p[k].branch).map(function (j) { return STEM[j.idx] + j.days + "일"; }).join(" · ");
-          return pillarName(k) + " " + BRANCH[p[k].branch] + " — " + list;
-        }).join(" / ");
-        return {
-          lead: "년·월·일·시 네 기둥, 여덟 글자를 표 위에 펼칩니다.",
-          paras: [
-            "그대의 원국은 " + ganji(p.year.stem, p.year.branch) + "년, " + ganji(p.month.stem, p.month.branch) + "월, " + ganji(p.day.stem, p.day.branch) + "일" +
-              (p.hour ? ", " + ganji(p.hour.stem, p.hour.branch) + "시" : " — 시각을 적지 않으셨으니 시주를 비우고 세 기둥으로 읽습니다") + "입니다. 태어난 달은 " +
-              bJ(p.month.branch) + "월, " + season.s + "의 문턱이라 " + EL[BRANCH_EL[p.month.branch]] + "의 기운이 배경에 깔린 사람입니다.",
-            "일지 " + bJ(p.day.branch) + "(" + BRANCH[p.day.branch] + ")에는 " + jjDay + "이 숨어 있습니다. 겉으로 드러난 글자보다 이 숨은 글자가 관계와 속마음에서 자주 나옵니다. 같은 일지라도 지장간의 어느 글자가 힘을 쓰느냐에 따라 사람을 대하는 방식이 달라집니다.",
-            "지장간을 기둥별로 풀어 보면 이렇습니다. " + jjAll + ". 여기(초입)는 겉으로 나서는 힘이고, 정기(중심)는 그 자리의 본심입니다. 그래서 어떤 사람은 겉과 속이 같고, 어떤 사람은 겉에서 보이는 것과 정반대의 결이 그 자리에서 나옵니다.",
-            "일간 " + STEM[dm] + "을 기준으로 12운성을 세우면 " + unsList + "입니다. 일지가 " + unsung(dm, p.day.branch) + "(" + UNSUNG_M[unsung(dm, p.day.branch)].split(" — ")[0] + ")에 앉아 있습니다. 그대가 평생 되돌아오는 자리입니다. " + UNSUNG_DEEP[unsung(dm, p.day.branch)],
-            "신살로 보면 " + salText + (salNote ? " " + salNote : "")
-          ],
-          quote: "여덟 글자는 명령이 아니라 지도입니다. 지도는 길을 보여 주지만 걷는 것은 그대의 몫입니다."
-        };
-      },
+  var PLAIN_TITLE = {
+    wonguk: "여덟 글자, 이렇게 생겼어요",
+    ilgan: "타고난 그릇 — 나는 어떤 사람인가",
+    ohaeng: "다섯 기운 — 넘치는 것과 모자란 것",
+    johu: "계절이 정한 처방 — 나에게 필요한 기운",
+    hapchung: "여덟 글자 사이의 관계 — 붙는 곳, 부딪히는 곳",
+    sipseong: "삶을 움직이는 아홉 가지 힘",
+    daewun: "10년마다 바뀌는 인생의 배경",
+    seun: "2027년, 나에게 어떤 해인가",
+    monthly: "앞으로 13개월 달력",
+    work: "재능이 돈이 되는 자리",
+    money: "돈의 그릇과 새는 곳",
+    love: "인연의 결 — 어떤 사람과 오래 가는가",
+    health: "몸이 보내는 신호",
+    chejung: "오늘부터 해볼 것 — 90일 처방",
+    inner: "상대가 보는 나, 내가 느끼는 나",
+    pattern: "같은 자리에서 넘어지는 세 가지",
+    reunion: "다시 이어지려면 무엇이 달라져야 하나",
+    partner: "상대라는 사람",
+    timing: "옮기는 때, 머무는 때"
+  };
 
-      ilgan: function () {
-        var unsDay = unsung(dm, p.day.branch);
-        var season = seasonOf(p.month.branch);
-        var salAt = (r.sinsal || []).filter(function (s) { return s.where.indexOf("일지") >= 0; }).map(function (s) { return s.name; });
-        var sameSeason = season.e === STEM_EL[dm];
-        return {
-          lead: "일간 " + STEM[dm] + " · " + m.title,
-          paras: [
-            m.desc, m.strength, "그림자로는 " + m.shadow,
-            "일지 " + bJ(p.day.branch) + "(" + unsDay + ")에 앉아 " + UNSUNG_M[unsDay] + ". " +
-              (salAt.length ? "여기에 " + salAt.join("·") + "이 겹쳐 그 결이 한 번 더 드러납니다. 가까운 사람에게 먼저 보이는 모습이 이 자리입니다." : "") +
-              " 그래서 이 그릇은 혼자 있을 때보다 누군가 곁에 있을 때 선명해집니다.",
-            "태어난 계절은 " + season.s + " — " + EL[season.e] + "의 기운이 배경에 깔린 때입니다. " +
-              (sameSeason ? "일간과 같은 계절이라 자기 결이 자연스럽게 자랍니다. 다만 같은 기운이 겹치면 과열되기 쉬우니, 속도를 늦추는 사람이 곁에 있어야 오래 갑니다."
-                : "일간과 다른 계절이라 그 기운을 밖에서 얻어야 합니다. 환경과 사람의 영향을 크게 받는 대신, 어떤 자리에 놓이느냐에 따라 결과가 크게 달라집니다."),
-            "이 그릇이 값이 되는 자리는 " + m.work,
-            "일간 " + STEM[dm] + "과 이 사주의 균형을 함께 보면, " + (st.grade === "신강"
-              ? "힘이 넘치는 그릇이라 밖으로 쓰는 일에서 값이 납니다. 안으로만 두면 같은 힘이 사람을 누릅니다."
-              : st.grade === "신약"
-                ? "힘이 얇은 그릇이라 받쳐 주는 사람과 환경이 결과를 크게 바꿉니다. 혼자 버티기보다 곁을 고르게."
-                : "균형이 잡힌 그릇이라 어느 자리에 놓여도 제 몫을 합니다. 대신 스스로 방향을 정하지 않으면 남의 판에서 삽니다.") +
-              " 용신 " + EL[ys.yongsin] + "은 이 그릇이 미끄러지지 않게 잡아 주는 기운이고, 기신 " + EL[ys.gisin] + "은 그 힘이 과해질 때 먼저 새는 곳입니다."
-          ],
-          quote: m.advice
-        };
-      },
+  var EL_PLAIN = [
+    "나무(시작·성장)", "불(열정·표현)", "흙(중심·신뢰)", "쇠(결단·기준)", "물(지혜·휴식)"
+  ];
+  var EL_SHORT = ["나무", "불", "흙", "쇠", "물"];
+  var EL_FILL = [
+    "아침에 몸을 펴는 10분, 새로 배우는 것 하나, 초록이 보이는 길로 걷기",
+    "햇빛을 쬐는 시간, 사람을 만나 말하는 자리, 따뜻한 음식",
+    "같은 시간에 먹고 자는 규칙, 약속을 적어 두는 습관, 손으로 만지는 일(요리·정리)",
+    "정리하고 버리는 일, 마감을 정하는 일, 결정을 미루지 않는 연습",
+    "혼자 조용히 있는 시간, 잠을 앞당기는 일, 물을 가까이 두는 습관"
+  ];
+  var SINSAL_PLAIN = {
+    "도화": "사람을 끄는 힘", "역마": "옮기고 떠나는 힘", "화개": "혼자만의 몫",
+    "천을귀인": "막힐 때 돕는 사람", "문창귀인": "배움과 글재주",
+    "백호": "빠르고 센 기세", "괴강": "밀어붙이는 힘"
+  };
+  var UNSUNG_PLAIN = {
+    "장생": "새로 시작하는 자리", "목욕": "감정이 흔들리는 자리", "관대": "사람 앞에 서는 자리",
+    "건록": "내 몫으로 버는 자리", "제왕": "힘이 가장 센 자리", "쇠": "속도를 줄이는 자리",
+    "병": "쉬어야 하는 자리", "사": "끝과 시작이 겹치는 자리", "묘": "조용히 쌓는 자리",
+    "절": "방향을 새로 잡는 자리", "태": "아직 보이지 않는 준비의 자리", "양": "다음 시작을 기다리는 자리"
+  };
+  var SIPSUNG_PLAIN = {
+    "비견": "내 힘으로 서기", "겁재": "경쟁하고 나누기",
+    "식신": "만들고 먹이기", "상관": "말하고 드러내기",
+    "편재": "큰돈 굴리기", "정재": "모으고 지키기",
+    "편관": "압박을 뚫고 자리 잡기", "정관": "규칙과 신뢰로 인정받기",
+    "편인": "혼자 파고들어 배우기", "정인": "배우고 보호받기"
+  };
+  var KIND_TEXT = {
+    "천간합": "두 글자가 한 덩어리로 묶여요. 인연·계약·협력이 생기는 자리예요.",
+    "천간충": "위에서 정면으로 부딪혀요. 관계가 다시 짜이고 말로 마찰이 생겨요.",
+    "육합": "가까이 붙어요. 사람과 일이 이어지는 자리예요.",
+    "삼합": "세 글자가 한 기운으로 모여요. 판이 커지고 일이 커져요.",
+    "반합": "두 글자가 힘을 모아요. 삼합보다 약하지만 방향이 생겨요.",
+    "방합": "같은 계절의 기운이 모여요. 가족·동료의 결이 강해져요.",
+    "충": "정면으로 부딪혀요. 자리와 관계가 바뀌고 이동이 생겨요.",
+    "형": "틀어져요. 구설·법적 문제·반복되는 갈등이 생겨요.",
+    "파": "깨져요. 약속이 어긋나고 관계가 흐려져요.",
+    "해": "은근히 상처가 나요. 배신·오해, 말이 새는 자리예요."
+  };
+  var SHORT_TAG = {
+    wonguk: "여덟 글자", ilgan: "타고난 결", ohaeng: "기운의 세력",
+    johu: "계절의 균형", hapchung: "관계의 움직임", sipseong: "쓰이는 힘",
+    daewun: "10년의 배경", seun: "한 해의 문", monthly: "달의 결",
+    work: "일의 자리", money: "돈의 그릇", love: "배우자 자리",
+    health: "몸의 리듬", chejung: "일상의 개운", inner: "안과 밖",
+    pattern: "반복되는 자리", reunion: "이어지는 조건", partner: "두 사람의 결",
+    timing: "옮기는 때"
+  };
+  var KIND_PLAIN = {
+    "천간합": "위에서 묶임", "천간충": "위에서 부딪힘", "육합": "가까이 붙음",
+    "삼합": "세 글자가 힘을 모음", "반합": "두 글자가 힘을 모음", "방합": "같은 계절끼리 모임",
+    "충": "정면으로 부딪힘", "형": "틀어짐", "파": "깨짐", "해": "은근한 상처"
+  };
+  var MONTH_TITLE = {
+    "비견": "내 힘이 세지는 달", "겁재": "경쟁과 지출이 오는 달",
+    "식신": "편안히 풀리는 달", "상관": "말과 실력이 드러나는 달",
+    "편재": "큰돈이 오가는 달", "정재": "모으고 지키는 달",
+    "편관": "압박이 들어오는 달", "정관": "질서와 계약의 달",
+    "편인": "혼자 파고드는 달", "정인": "배우고 보호받는 달"
+  };
+  var MONTH_ADVICE = {
+    "비견": "내 힘이 세지는 달 — 밀고 나가되 독단은 값을 치러요.",
+    "겁재": "경쟁과 지출이 같이 와요 — 큰 결제는 하루만 미뤄 보세요.",
+    "식신": "만들고 먹이는 일이 잘 풀리는 달 — 재능을 꺼내기 좋아요.",
+    "상관": "말과 실력이 드러나는 달 — 칭찬과 구설이 함께 와요.",
+    "편재": "큰돈이 오가는 달 — 회수 계획을 먼저 적어 두세요.",
+    "정재": "모으고 정리하기 좋은 달 — 저축·계약·서류를 끝내기 좋아요.",
+    "편관": "압박이 들어오는 달 — 버티면 자리가 바뀌어요.",
+    "정관": "규칙과 신뢰가 힘이 되는 달 — 시험·승진·계약에 유리해요.",
+    "편인": "혼자 깊이 파고드는 달 — 생각이 많아지니 결정은 천천히.",
+    "정인": "배움과 보호의 달 — 공부·자격·윗사람의 도움이 붙어요."
+  };
 
-      ohaeng: function () {
-        var cnt = el.counts;
-        var miss = el.missing.length ? el.missing.map(function (i) { return EL[i]; }).join("·") : null;
-        var bars = [0, 1, 2, 3, 4].map(function (i) { return EL[i] + " " + cnt[i] + "개"; }).join(", ");
-        return {
-          lead: "다섯 기운의 세력 — " + bars,
-          paras: [
-            (miss ? "여덟 글자에 " + miss + " 기운이 아예 없습니다. 비어 있는 자리는 약점이 아니라, 평생 그 자리를 채우는 방식으로 삶이 짜여 있다는 뜻입니다."
-              : "다섯 기운이 모두 들어 있습니다. 없는 기운이 없다는 것은 어떤 환경에도 적응할 바탕이 있다는 뜻입니다.") +
-              " 가장 강한 기운은 " + EL[el.strongest] + "(" + cnt[el.strongest] + "개), 가장 약한 기운은 " + EL[el.weakest] + "(" + cnt[el.weakest] + "개)입니다.",
-            "일간을 돕는 기운(비겁·인성)과 쓰는 기운(식상·재·관)의 무게를 지장간까지 넣어 세면 " + st.support + " 대 " + st.use + ", 비율로 " + st.ratio + "% 대 " + (100 - st.ratio) + "%입니다. 그래서 이 사주는 **" + st.grade + "**으로 봅니다. " + st.why,
-            "그래서 억부법으로 잡은 용신은 " + EL[st.yongsin] + ", 희신은 " + EL[st.huisin] + ", 기신은 " + EL[st.gisin] + "입니다. 용신은 부족해서가 아니라 지금의 균형을 잡아 주는 기운입니다.",
-            "이 사주의 온도와 습도는 " + cl.temp + ", " + cl.humid + "입니다. " + cl.note,
-            "부족한 " + EL[el.weakest] + "을 일상에서 채우는 구체적인 방법은 세 가지입니다. " + (el.weakest === 0 ? "아침에 몸을 펴는 10분, 새로 배우는 것 하나, 초록이 있는 자리에서 걷기" : el.weakest === 1 ? "햇빛을 보는 시간, 사람을 만나 말하는 자리, 따뜻한 음식" : el.weakest === 2 ? "같은 시간에 먹고 자는 규칙, 약속을 적어 두는 습관, 흙·도자기 같은 손의 감각" : el.weakest === 3 ? "정리하고 버리는 일, 마감을 정하는 일, 결단을 미루지 않는 연습" : "혼자 조용히 있는 시간, 잠을 앞당기는 일, 물을 가까이 두는 습관") + ". 셋 중 하나만 90일 지켜도 그 자리의 공백이 달라집니다.",
-            "주의할 것은 기신 " + EL[st.gisin] + "이 과해지는 때입니다. 이 기운이 세운에서 겹치는 해에는 결정을 하루 늦추고, 지출과 말을 함께 줄이면 손해가 작아집니다."
-          ],
-          quote: "부족한 기운은 약점이 아니라 방향입니다. 채우는 사람에게 그 기운이 들어옵니다."
-        };
-      },
+  function card(icon, kind, title, text) { return { icon: icon, kind: kind, title: title, text: text }; }
 
-      johu: function () {
-        var needList = jh.need;
-        var parts = needList.map(function (han) {
-          var idx = stemIdx(han), sip = W.sipsungOf(dm, idx), pr = presenceOf(r, han);
-          var where = pr.exposed.length ? "천간에 떠 있음" : (pr.hidden.length ? "지장간에만 있음" : "원국에 없음");
-          return STEM[idx] + "(" + KO_STEM[idx] + ") — " + NEED_MEAN[sip] + ", " + where;
-        });
-        var first = needList[0] ? stemIdx(needList[0]) : ys.yongsin;
-        var firstSip = needList[0] ? W.sipsungOf(dm, first) : "";
-        var firstKo = needList[0] ? KO_STEM[first] : "";
-        var hasFirst = needList[0] ? presenceOf(r, needList[0]) : null;
-        var sameAsYong = needList[0] && STEM_EL[first] === ys.yongsin;
-        return {
-          lead: jh.climate.name + " · 필요한 글자 " + jh.needKo.join(" · "),
-          paras: [
-            STEM[dm] + "(" + KO_STEM[dm] + ") 일간이 " + jh.climate.name + "에 태어났습니다. 이 달은 " + jh.climate.c + "입니다. 궁통보감(난강망)의 조후법으로 이 사주가 먼저 찾는 글자는 " + jh.needKo.join(" · ") + "입니다.",
-            "왜 그런가. " + (jh.reason || ""),
-            "필요한 글자를 그대의 원국에서 확인하면 이렇습니다. " + parts.join(". ") + ".",
-            (hasFirst && hasFirst.exposed.length
-              ? "첫 글자 " + STEM[first] + "(" + firstKo + ")" + (hasBatchim(firstKo) ? "이" : "가") + " 천간에 떠 있으니 제 몫을 하고 있습니다. 이 사주는 계절의 처방을 이미 절반쯤 받은 셈이고, 그 글자가 가리키는 방식 — " + NEED_MEAN[firstSip] + " — 이 삶의 리듬이 됩니다."
-              : hasFirst && hasFirst.hidden.length
-                ? "첫 글자 " + STEM[first] + "(" + firstKo + ")" + (hasBatchim(firstKo) ? "이" : "가") + " 지장간에만 있습니다. 절반의 힘이라, 그 기운을 일상에서 의식적으로 꺼내 써야 합니다 — 색, 장소, 사람, 활동으로."
-                : "첫 글자 " + STEM[first] + "(" + firstKo + ")" + (hasBatchim(firstKo) ? "이" : "가") + " 원국에 없습니다. 이 처방은 운에서 들어올 때 작동합니다. 대운·세운에서 그 글자가 오는 해가 이 사주의 문이 열리는 때입니다."),
-            "억부로 잡은 용신은 " + EL[ys.yongsin] + ", 조후로 필요한 글자는 " + EL[STEM_EL[first]] + "입니다. " +
-              (sameAsYong
-                ? "둘이 같은 기운이라, 이 사주는 버는 방식과 회복하는 방식이 하나입니다. 그 기운을 쓰는 일이 곧 개운입니다."
-                : "둘이 다릅니다. 그래서 이 사주는 '버는 방식(" + EL[ys.yongsin] + ")'과 '회복하는 방식(" + EL[STEM_EL[first]] + ")'이 따로 있습니다. 일에서는 전자를, 쉼과 관계에서는 후자를 쓰게. 이 둘을 섞으면 열심히 벌고도 몸이 먼저 무너집니다."),
-            "그래서 이 사주의 삶의 리듬은 " + (jh.climate.warm >= 2 ? "빠르게 달리다 열을 식히는 주기" : jh.climate.warm <= -2 ? "천천히 데우며 움직이는 주기" : "고르게 오가되 한쪽으로 기울 때 몸이 먼저 신호를 보내는 주기") + "입니다. " +
-              (st.grade === "신강" ? "기운이 두터우니 처방은 '덜어 내기'입니다. 많이 벌이고 많이 쓰기보다, 비우는 시간을 일정에 먼저 넣게." : "기운이 얇으니 처방은 '채우기'입니다. 무리한 확장보다 잠·식사·사람을 채우는 일이 먼저입니다."),
-            "조후표는 판본과 유파에 따라 보조 글자가 조금 다릅니다. 이 리포트는 궁통보감 조후표를 기준으로 하고, 실제 판단은 억부(세력)와 함께 봅니다."
-          ],
-          quote: "같은 나무도 겨울에 태어났으면 불이 먼저이고, 여름에 태어났으면 물이 먼저입니다."
-        };
-      },
-
-      hapchung: function () {
-        var CIRC = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯"];
-        var n = 0, lines = [];
-        var natalItems = acts.natal.slice(0, 6).map(function (it) { return withPalaces(r, it, "원국"); });
-        natalItems.forEach(function (x) {
-          lines.push(CIRC[n++] + " " + x.label + " — " + x.where + ". " + x.meaning + "." +
-            (x.event ? " 그래서 이 자리에서는 " + x.event + " 같은 일이 생깁니다." : "") + " " + x.caution);
-        });
-        var cur = r.currentDaeun;
-        var withD = cur ? against(r, cur.stem, cur.branch, "지금 대운") : [];
-        var with2026 = against(r, mod(2026 - 4, 10), mod(2026 - 4, 12), "2026 병오년");
-        var with2027 = against(r, mod(2027 - 4, 10), mod(2027 - 4, 12), "2027 정미년");
-        function dLines(arr) {
-          return arr.slice(0, 3).map(function (x) {
-            return CIRC[n++] + " " + x.short + " — " + x.meaning + (x.event ? " (" + x.event + ")" : "");
-          });
-        }
-        var paras = [];
-        paras.push(natalItems.length
-          ? "원국 안에서 실제로 걸린 조합은 " + natalItems.length + "개입니다. 아래는 그 자리와, 그 자리가 움직일 때 실제로 생기는 일입니다."
-          : "원국 안에 뚜렷한 합·충·형·파·해가 없습니다. 여덟 글자가 서로 부딪히지 않는 드문 구조로, 큰 변동보다 완만한 흐름이 이어집니다.");
-        for (var li = 0; li < lines.length; li += 2) paras.push(lines.slice(li, li + 2).join(" "));
-        if (withD.length) {
-          paras.push("지금 대운 " + ganji(cur.stem, cur.branch) + (hasBatchim(KO_BRANCH[cur.branch]) ? "이" : "가") + " 원국에 닿는 곳은 " + withD.length + "곳입니다. " +
-            withD.slice(0, 3).map(function (x) {
-              return CIRC[n++] + " " + x.short + " — " + x.meaning + (x.event ? " (" + x.event + ")" : "");
-            }).join(" ") + " 대운은 10년짜리 배경이라, 이 자리의 일이 한 해로 끝나지 않고 길게 이어집니다.");
-        } else {
-          paras.push("지금 대운은 원국과 크게 부딪히지 않습니다. 배경이 조용한 대신, 스스로 움직여야 변화가 생깁니다.");
-        }
-        paras.push("2026년 병오(丙午)는 " + (with2026.length
-          ? with2026.slice(0, 3).map(function (x) {
-              return CIRC[n++] + " " + x.short + " — " + x.meaning + (x.event ? " (" + x.event + ")" : "");
-            }).join(" ")
-          : "원국과 직접 부딪히지 않아 바깥일로 바쁜 해입니다") + ".");
-        paras.push("2027년 정미(丁未)는 " + (with2027.length
-          ? with2027.slice(0, 3).map(function (x) {
-              return CIRC[n++] + " " + x.short + " — " + x.meaning + (x.event ? " (" + x.event + ")" : "");
-            }).join(" ")
-          : "원국과 직접 부딪히지 않아 준비와 정리에 맞는 해입니다") + ".");
-        paras.push("궁위로 보면 년주는 초년과 집안·바깥, 월주는 부모와 직장·사회, 일주는 나와 배우자, 시주는 자녀와 말년입니다. 같은 충이라도 월주에서 나면 직장이 움직이고, 일주에서 나면 가까운 사람과의 거리가 바뀝니다. 그래서 이 리포트는 '무슨 일이 생긴다'가 아니라 '어느 자리가 움직인다'로 읽습니다.");
-        paras.push("합이 많은 사람은 정이 많고 인연이 끊기지 않는 대신, 끊어야 할 것을 못 끊습니다. 충이 많은 사람은 변동이 많지만 그만큼 자리가 빨리 바뀝니다. 형·파·해는 같은 실수를 반복할 때 커지므로, 문서와 말과 마감을 지키는 것만으로 절반이 막힙니다.");
-        return {
-          lead: "원국·대운·세운이 실제로 부딪히고 묶이는 지점",
-          paras: paras,
-          quote: "충은 나쁜 것이 아니라 움직이는 것입니다. 준비된 사람에게는 이동이 기회입니다."
-        };
-      },
-
-      sipseong: function () {
-        var sc = r.sipseong.count, top = r.sipseong.top;
-        var all = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
-        var absent = all.filter(function (k) { return !sc[k]; });
-        var lines = Object.keys(sc).sort(function (a, b) { return sc[b] - sc[a]; }).map(function (k) { return k + " " + sc[k] + "개"; }).join(", ");
-        var main = top[0], second = top[1];
-        var d1 = SIPSUNG_DEEP[main] || {}, d2 = SIPSUNG_DEEP[second] || {};
-        return {
-          lead: "천간에 드러난 십성 — " + lines,
-          paras: [
-            "십성은 여덟 글자가 삶에서 어떤 힘으로 쓰이는지를 보여 줍니다. 이 사주에서 가장 두터운 것은 " + top.slice(0, 2).join("·") + "입니다. " + (W.SIP_TEXT[top[0]] || "") + "이 기본 동력이 됩니다.",
-            (d1.self ? "가장 두터운 " + main + " — " + d1.self : ""),
-            (second && d2.self ? "그 뒤를 받치는 " + second + " — " + d2.self + " 이 둘이 함께 있을 때 가장 자연스럽게 움직입니다." : ""),
-            (d1.work ? "일에서는 " + d1.work : "") + (d1.money ? " 돈에서는 " + d1.money : ""),
-            (d1.love ? "관계에서는 " + d1.love : "") + " (그림자) " + (d1.shadow || "") + " 그래서 " + (d1.grow || ""),
-            (absent.length
-              ? "반대로 " + absent.join("·") + "은 천간에 드러나지 않았습니다. 없는 것이 아니라 겉으로 나서지 않는 것이라, 그 힘은 필요할 때 사람이나 환경을 통해 들어옵니다."
-              : "열 가지 힘이 모두 조금씩 있습니다. 어느 하나에 몰리지 않은 사주라 역할을 바꿔 가며 살아갈 수 있습니다.")
-          ],
-          quote: "힘은 많은 것이 좋은 것이 아니라, 쓰는 자리에 있는 것이 좋습니다."
-        };
-      },
-
-      daewun: function () {
-        var cur = r.currentDaeun, list = r.daeun.list;
-        var next = null;
-        for (var i = 0; i < list.length; i++) if (cur && list[i].fromAge === cur.fromAge && list[i + 1]) next = list[i + 1];
-        var rows = daeunRows(r), curRow = null;
-        rows.forEach(function (x) { if (x.now) curRow = x; });
-        return {
-          lead: cur ? "지금의 대운 — " + ganji(cur.stem, cur.branch) + " (" + cur.fromAge + "~" + cur.toAge + "세)" : "첫 대운은 " + r.daeun.startAge + "세에 시작합니다",
-          paras: [
-            "대운은 10년마다 바뀌는 삶의 배경입니다. " + (r.daeun.forward ? "순행 대운이라 월주 " + ganji(p.month.stem, p.month.branch) + "에서 다음 간지로 흘러갑니다." : "역행 대운이라 월주 " + ganji(p.month.stem, p.month.branch) + "에서 이전 간지로 거슬러 흘러갑니다.") + " 배경이 바뀌면 같은 성격이 다른 결과를 냅니다.",
-            curRow ? ("지금은 " + curRow.han + " 대운, " + curRow.fromAge + "~" + curRow.toAge + "세(" + curRow.fromYear + "~" + curRow.toYear + ")입니다. " + curRow.sip + "의 결 — " + curRow.desc + " 남은 햇수는 " + Math.max(0, curRow.toYear - r.thisYear) + "년입니다.") : ("아직 첫 대운 전입니다. " + r.daeun.startAge + "세에 " + ganji(list[0].stem, list[0].branch) + " 대운이 열립니다."),
-            next ? ("다음은 " + ganji(next.stem, next.branch) + " 대운(" + next.fromAge + "세, " + next.fromYear + "년부터)입니다. " + (DAEUN_THEME[W.sipsungOf(dm, next.stem)] || {}).d + " 대운이 바뀌는 해는 이사·이직·관계의 재편이 겹치는 때라, 그 전후 1년은 큰 결정을 서두르지 않는 편이 좋습니다.") : "지금 표에 적힌 구간이 마지막입니다.",
-            "표의 각 구간은 '그 10년의 주제'입니다. 지금 구간에서 심은 것이 다음 구간에서 결실이 되므로, 지금 구간의 마지막 2년을 준비에 쓰게."
-          ],
-          quote: "운은 문이지 길이 아닙니다. 문을 지나 어디로 갈지는 그대가 정합니다.",
-          table: "daeun"
-        };
-      },
-
-      seun: function () {
-        var y = 2027, s = mod(y - 4, 10), b = mod(y - 4, 12);
-        var sip = W.sipsungOf(dm, s), uns = unsung(dm, b), rel = relOf(b, p.day.branch);
-        var relText = rel === "합" ? "일지와 합을 이뤄 사람과 자리가 함께 움직입니다" : (rel === "충" ? "일지와 정면으로 부딪혀 자리와 관계가 흔들립니다" : (rel === "same" ? "일지와 같은 글자라 자기 자리가 또렷해집니다" : "일지와 직접 얽히지 않아 바깥의 일로 바쁩니다"));
-        var yongHit = (BRANCH_EL[b] === ys.yongsin || STEM_EL[s] === ys.yongsin);
-        var d1 = SIPSUNG_DEEP[sip] || {};
-        return {
-          lead: y + "년 " + ganji(s, b) + " — " + sip + "의 해",
-          paras: [
-            "2027년은 정미(丁未)년입니다. 정화는 등불, 미토는 마른 땅 — 크게 타오르지 않지만 오래 비추는 불이 흙 위에 앉은 해입니다. 그대의 일간 " + STEM[dm] + "에게 이 해는 " + sip + "(" + (W.SIP_TEXT[sip] || "") + ")이 들어오는 때입니다.",
-            (d1.self ? "이 해의 결은 이렇습니다. " + d1.self : ""),
-            "지지 " + bJ(b, "eun") + " 일지 " + bJ(p.day.branch, "gwa") + " " + (rel === "무관" ? "직접 얽히지 않습니다" : rel + "을 이룹니다") + ". " + relText + ". 세운의 12운성은 " + uns + " — " + UNSUNG_M[uns] + ". " + UNSUNG_DEEP[uns],
-            yongHit ? "이 해의 기운이 그대의 용신 " + EL[ys.yongsin] + "과 같은 결이라, 미뤄 둔 일을 꺼내기에 좋은 해입니다. 다만 좋은 해일수록 결정을 많이 하지 말고 하나에 몰아야 남습니다."
-              : "이 해의 기운은 용신 " + EL[ys.yongsin] + "과 같은 결이 아닙니다. 크게 벌이기보다 준비와 정리에 쓰면, 다음 해에 그 준비가 값을 합니다.",
-            "2026년 남은 12월은 정리와 마감의 달입니다. 올해의 미완을 하나만 끝내 두면 2027년 1월의 문이 가벼워집니다."
-          ],
-          quote: "좋은 해는 기다리는 사람에게 오지 않습니다. 준비한 사람에게만 그 해가 좋은 해가 됩니다."
-        };
-      },
-
-      monthly: function () {
-        var rows = r.months || [];
-        var marks = rows.filter(function (x) { return x.mark; });
-        var best = rows.filter(function (x) { return ["정재", "정관", "식신", "정인"].indexOf(x.sip) >= 0; }).slice(0, 3);
-        var hard = rows.filter(function (x) { return ["편관", "겁재", "상관"].indexOf(x.sip) >= 0; }).slice(0, 3);
-        var list = function (arr) { return arr.map(function (x) { return x.y + "년 " + x.m + "월(" + x.sip + ")"; }).join(", "); };
-        return {
-          lead: rows.length + "개월을 한 달씩 — " + (rows[0] ? rows[0].y + "." + rows[0].m : "") + " ~ " + (rows.length ? rows[rows.length - 1].y + "." + rows[rows.length - 1].m : ""),
-          paras: [
-            "달의 운은 그 달의 간지가 일간과 어떤 십성으로 만나고, 일지와 합·충을 이루는지로 읽습니다. 아래 표의 '결'이 그 달에 먼저 볼 지점입니다.",
-            marks.length ? ("이 기간의 분기점은 " + marks.slice(0, 5).map(function (x) { return x.y + "년 " + x.m + "월 — " + x.mark; }).join(", ") + "입니다. 분기점의 달에는 새 일을 벌이기보다 이미 벌인 일의 방향을 정하게.") : "이 기간에는 일지를 정면으로 치는 달이 없습니다. 큰 변화보다 쌓는 해로 보면 됩니다.",
-            best.length ? ("결정과 계약에 유리한 달은 " + list(best) + "입니다. 서류와 돈이 함께 움직이는 달이라, 미뤄 둔 절차를 여기서 끝내면 좋습니다.") : "",
-            hard.length ? ("반대로 " + list(hard) + "은 속도를 늦출 달입니다. 말과 지출이 함께 커지니, 이 달에 한 약속은 다음 달에 후회로 돌아오기 쉽습니다.") : ""
-          ],
-          quote: "때를 아는 사람은 조급해하지 않습니다. 준비한 사람만 그 문을 지나갑니다.",
-          table: "monthly"
-        };
-      },
-
-      work: function () {
-        var top = r.sipseong.top, sc = r.sipseong.count;
-        var sc2 = function (k) { return sc[k] || 0; };
-        var domains = top.slice(0, 3).map(function (k) { return WORK_BY_SIP[k]; }).filter(Boolean);
-        var d1 = SIPSUNG_DEEP[top[0]] || {};
-        return {
-          lead: "재능이 값을 갖는 자리",
-          paras: [
-            m.work,
-            "십성으로 보면 " + top.slice(0, 2).join("·") + "이 두터우니, " + domains.slice(0, 2).join(" / ") + " 같은 자리에서 힘이 납니다.",
-            (d1.work ? "가장 두터운 " + top[0] + "의 일 방식은 이렇습니다. " + d1.work : ""),
-            "환경은 " + (st.grade === "신강" ? "혼자 결정할 몫이 있는 곳" : "뒤에서 받쳐 주는 사람이 있는 곳") + "이 맞습니다. " + (el.counts[2] >= 2 ? "토 기운이 두터워 조직의 틀 안에서 오래 버팁니다." : "토 기운이 얇아, 규칙만 있고 변화가 없는 곳에서는 빨리 지칩니다."),
-            (sc2("정관") || sc2("편관"))
-              ? "관성이 있어 조직·자격·직책이 어울립니다. " + ((sc2("편관") || 0) > (sc2("정관") || 0) ? "다만 편관이 더 두터워, 압박이 센 자리에서 힘을 쓰되 오래 머물면 몸이 상합니다." : "정관이 두터워, 규칙이 분명한 곳에서 인정을 받습니다.")
-              : "관성이 천간에 드러나지 않아, 서열보다 자기 이름으로 하는 일이 편합니다. 직함보다 결과물로 평가받는 자리를 고르게.",
-            (r.sinsal || []).some(function (s) { return s.name === "역마"; })
-              ? "역마가 있어 이동·출장·현장이 있는 일이 오히려 리듬을 맞춥니다. 한 자리에 묶어 두는 직무는 피하게."
-              : "역마가 두드러지지 않아 한 자리에서 깊어지는 일이 맞습니다. 잦은 이동이 있는 일은 피로가 오래 남습니다.",
-            "피해야 할 자리는 성과가 보이지 않는 반복 업무입니다. " + m.key + "의 힘을 쓰지 못하면 같은 일을 해도 두 배로 피곤해집니다."
-          ],
-          quote: "잘하는 일이 아니라, 오래 견딜 수 있는 일을 골라야 그 일이 값을 만듭니다."
-        };
-      },
-
-      money: function () {
-        var sc = r.sipseong.count;
-        var jae = (sc["편재"] || 0) + (sc["정재"] || 0);
-        var jaeText = jae > 0
-          ? "천간에 재성이 " + jae + "개 있습니다. " + (sc["편재"] ? "편재는 판을 키워 크게 버는 결, " : "") + (sc["정재"] ? "정재는 새지 않게 쌓는 결입니다. " : "") + (jae >= 2 ? "두 결이 함께 있으면 벌이와 관리를 동시에 할 수 있는 구조입니다." : "이 하나의 결이 재물 방식을 끝까지 정합니다.")
-          : "천간에 재성이 뚜렷하지 않습니다. 돈이 없다는 뜻이 아니라, 돈이 일과 사람을 통해 들어오는 구조라는 뜻입니다. 직접 쫓을수록 멀어지고 잘하는 일을 깊게 할수록 따라옵니다.";
-        var leak = [
-          EL[el.strongest] + "의 소비 — " + W.EL_TEXT[el.strongest].theme + " 쪽으로 마음이 쏠려 계획에 없던 지출이 생깁니다. 결제 전 하루를 두는 규칙만으로 절반이 막힙니다.",
-          (el.counts[0] >= 2 ? "사람을 위한 지출 — 목 기운이 강해 관계를 넓히는 데 쓰는 돈이 많습니다. 낭비는 아니지만 이름을 붙여 두지 않으면 새는 돈이 됩니다." : "관계 유지비 — 인연에 쓰는 돈은 손해가 아니지만, 경계를 정해 두지 않으면 조용히 커집니다."),
-          EL[el.weakest] + "의 부재 — " + W.EL_TEXT[el.weakest].lack
-        ];
-        return {
-          lead: "돈의 그릇과 새는 세 곳",
-          paras: [
-            jaeText, m.money,
-            "새는 곳은 셋입니다. " + leak.map(function (t, i) { return "(" + (i + 1) + ") " + t; }).join(" "),
-            (st.grade === "신강"
-              ? "재물을 지키는 힘은 있습니다. 벌어도 새는 것은 관리가 아니라 결정의 속도 때문입니다. 큰 결정 앞에 하루를 두는 것만으로 새는 돈이 줄어듭니다."
-              : "재물을 지키는 힘이 얇습니다. 버는 힘보다 지키는 장치가 먼저입니다. 자동이체·한도·분리 통장처럼 기계가 막아 주는 구조를 만들게."),
-            "빌려주기와 보증은 이 사주에서 특히 조심할 자리입니다. " + (sc["겁재"] ? "겁재가 있어 사람과 돈이 함께 흔들리는 달이 있습니다. 그 달에 한 약속은 돌아오지 않을 수 있으니, 문서 없는 돈은 나가게 하지 마세요." : "관계에서 오는 부탁은 거절이 어렵습니다. 금액을 정해 두고 그 이상은 문서로 남기게."),
-            "시기로 보면 " + ((r.months || []).filter(function (x) { return x.sip === "정재" || x.sip === "편재"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; }).join(", ") || "재성이 도는 달") + "에 돈이 움직입니다. 이 달에 회수와 정리를 하면 나머지 달이 편해집니다."
-          ],
-          quote: "버는 힘은 재능이고, 남기는 힘은 습관입니다. 재능은 타고나도 습관은 오늘 정할 수 있습니다."
-        };
-      },
-
-      love: function () {
-        var spouseBr = p.day.branch, sEl = BRANCH_EL[spouseBr];
-        var dohwa = (r.sinsal || []).some(function (s) { return s.name === "도화"; });
-        var hapMonths = (r.months || []).filter(function (x) { return x.rel === "합"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
-        var dohwaMonths = (r.months || []).filter(function (x) { return x.dohwa; }).slice(0, 2).map(function (x) { return x.y + "년 " + x.m + "월"; });
-        return {
-          lead: "배우자 자리 — " + BRANCH[spouseBr] + "(" + EL[sEl] + ")",
-          paras: [
-            "일지에 " + bJ(spouseBr, "i") + " 앉아 있습니다. 이 자리는 평생 옆에 두고 싶어 하는 사람의 결을 보여 줍니다. " + EL[sEl] + "의 기운을 삶의 방식으로 삼는 사람에게서 안정을 느낍니다.",
-            "그런데 실제로 마음을 흔드는 사람은 조금 다릅니다. " + EL[el.weakest] + "이 약한 사주는 그 기운을 가진 사람에게 무의식적으로 끌립니다. 그래서 '편한 사람'과 '끌리는 사람'이 자주 갈라집니다.",
-            m.love,
-            dohwa ? "도화가 있어 사람을 끄는 힘이 큽니다. 다만 도화는 인연의 수를 늘리는 힘이지, 인연의 질을 보장하지 않습니다. 고르는 기준을 먼저 세우게."
-              : "신살로는 도화가 두드러지지 않습니다. 인연이 화려하게 들어오기보다 한 사람에게 오래 머무는 쪽입니다.",
-            "결혼으로 이어지는 조건은 두 가지입니다. 하나는 일지가 합을 이루는 해를 지나가는 것, 다른 하나는 그대가 " + EL[el.weakest] + "을 스스로 채우는 것입니다. " +
-              (hapMonths.length ? "이 기간에는 " + hapMonths.join(", ") + "이 일지와 합을 이루는 달입니다." : "이 기간에는 일지와 합을 이루는 달이 뚜렷하지 않습니다.") +
-              (dohwaMonths.length ? " " + dohwaMonths.join(", ") + "은 사람을 만날 자리가 생기는 달이니, 약속을 미루지 마세요." : ""),
-            "그리고 한 가지 더. 이 사주는 " + (st.grade === "신강" ? "스스로 서는 힘이 세서, 상대가 없어도 삶이 무너지지 않는 사람입니다. 그래서 '있으면 좋은 사람'과 '없으면 안 되는 사람'을 구분해 보게." : "혼자서는 중심을 잡기 어려운 사주라, 사람에게 기대는 만큼 실망도 큽니다. 기대를 나눠 가질 사람 셋을 먼저 만들게.")
-          ],
-          quote: "끌림은 약한 기운이 부르는 소리이고, 오래가는 인연은 일지가 데려오는 사람입니다."
-        };
-      },
-
-      health: function () {
-        var organ = ["간과 눈, 힘줄", "심장과 혈관, 잠", "위와 비장, 소화", "폐와 피부, 호흡", "신장과 허리, 수분"];
-        var strong = el.strongest, weak = el.weakest;
-        var season = seasonOf(p.month.branch);
-        return {
-          lead: "몸이 보내는 신호 — " + EL[strong] + "의 과함, " + EL[weak] + "의 얇음",
-          paras: [
-            "명리에서 오행은 몸의 리듬과 대응해 읽습니다. 이 사주는 " + EL[strong] + "이 두터워 " + organ[strong] + " 쪽에 부담이 쌓이기 쉽고, " + EL[weak] + "이 얇아 " + organ[weak] + " 쪽이 먼저 지칩니다. 이는 진단이 아니라 생활의 경향입니다.",
-            "가장 조심할 때는 " + EL[strong] + "이 세운에서 겹치는 달입니다. 그 달에는 잠과 식사 시간을 30분이라도 앞당겨 두면 컨디션이 덜 무너집니다.",
-            "몸을 쓰는 방식은 " + (st.grade === "신강" ? "강도를 높이기보다 회복을 먼저 정하는 쪽" : "무리한 강도보다 짧고 자주 하는 쪽") + "이 맞습니다. " + EL[ys.yongsin] + "의 활동 — " + (ys.yongsin === 0 ? "걷기·스트레칭처럼 몸을 펴는 일" : ys.yongsin === 1 ? "햇빛을 보고 사람을 만나는 일" : ys.yongsin === 2 ? "규칙적인 식사와 같은 시간의 생활" : ys.yongsin === 3 ? "정리하고 버리는 일" : "혼자 조용히 쉬는 시간") + "이 회복을 돕습니다.",
-            "계절 리듬은 태어난 " + season.s + "의 결을 따르게. " + (season.e === 1 ? "여름생은 열이 오르는 오후를 피해 아침에 몸을 쓰고," : season.e === 4 ? "겨울생은 해가 짧은 때 컨디션이 처지니 아침 햇빛을 먼저 쬐고," : season.e === 0 ? "봄생은 시작이 많은 대신 마무리에서 지치니 저녁을 비워 두고," : "가을생은 건조해지는 때 호흡과 수분을 먼저 챙기고") + " 잠은 같은 시각에 들게. 사주가 말하는 몸의 숙제는 결국 '회복의 시간을 먼저 정하는 일'입니다."
-          ],
-          quote: "몸은 여덟 글자의 숙제를 가장 먼저 알려 주는 곳입니다."
-        };
-      },
-
-      chejung: function () {
-        var colorByEl = ["초록·청록", "붉은·주황", "노랑·베이지", "흰색·은색", "검정·남색"];
-        var dirByEl = ["동쪽", "남쪽", "중앙·사방", "서쪽", "북쪽"];
-        var actByEl = ["새로운 것을 배우고 시작하기", "사람을 만나고 드러내기", "규칙을 정하고 지키기", "정리하고 끊어 내기", "혼자 생각하고 쉬기"];
-        var y = ys.yongsin;
-        var firstMark = (r.months || []).filter(function (x) { return x.mark; })[0];
-        var paras = [
-          "개운은 큰 부적이 아니라 작은 반복입니다. 억부로 잡은 용신은 " + EL[y] + ", 조후로 필요한 글자는 " + jh.needKo.join("·") + "입니다. 색은 " + colorByEl[y] + ", 방향은 " + dirByEl[y] + ", 활동은 " + actByEl[y] + "입니다. 눈에 보이는 곳에 하나씩 두게.",
-          "90일 실행표 — 1~30일: " + actByEl[y] + "를 주 1회 정해진 요일에 한다. 31~60일: 그 요일을 지키며, 기신 " + EL[ys.gisin] + "의 소비를 하나 줄인다(줄일 지출·줄일 약속을 각각 하나). 61~90일: 60일 동안 남은 것을 기록하고, 2027년 분기점 달의 결정을 미리 적어 둔다.",
-          "사람으로 보면 " + EL[y] + "의 결을 가진 사람 — " + (y === 0 ? "시작을 잘하는 사람" : y === 1 ? "표현이 밝은 사람" : y === 2 ? "약속을 지키는 사람" : y === 3 ? "정리가 빠른 사람" : "생각이 깊은 사람") + " — 과 함께할 때 결정이 덜 흔들립니다."
-        ];
-        if (ctx.concern) {
-          paras.push("그대가 적은 물음 — ‘" + ctx.concern + "’ — 에 대한 이 사주의 답은 이렇습니다. 이 사주는 " + ys.grade + "이라 " + EL[ys.gisin] + "이 과해지는 때에 판단이 흐려집니다. " +
-            (firstMark ? (firstMark.y + "년 " + firstMark.m + "월(" + firstMark.mark + ")이 첫 번째 문턱이니, 이 달까지 답을 미루고 그 달에 결정하게.") : "결정은 새로 벌이는 달이 아니라 정리하는 달에 하게.") +
-            " 답을 미루는 것이 회피가 아니라, 기신의 달을 피하는 일입니다.");
-        }
-        return {
-          lead: "용신 " + EL[y] + "과 조후 " + jh.needKo.join("·") + "을 일상에 두는 법",
-          paras: paras,
-          quote: m.advice || "좋은 운은 큰일이 아니라 작은 습관을 통해 들어옵니다."
-        };
-      },
-
-      inner: function () {
-        var sc = r.sipseong.count;
-        var out = sc["상관"] ? "상관이 있어 겉으로는 말과 표정이 또렷합니다. 사람들은 그대를 '속을 다 보여 주는 사람'으로 기억합니다."
-          : (sc["정관"] ? "정관이 있어 겉으로는 단정합니다. 사람들은 그대를 '흔들리지 않는 사람'으로 기억합니다." : "겉으로 드러나는 힘이 강하지 않아, 처음에는 조용한 사람으로 보입니다.");
-        return {
-          lead: "상대가 보는 나, 내가 느끼는 나",
-          paras: [
-            out + " 그런데 안쪽에는 " + (sc["편인"] ? "편인의 직관" : (sc["정인"] ? "정인의 생각" : "말하지 않는 계산")) + "이 계속 돌아가고 있습니다.",
-            "그래서 가까워질수록 온도차가 생깁니다. 상대는 이미 충분히 표현했다고 느끼고, 그대는 아직 다 말하지 않았다고 느낍니다. " + m.shadow,
-            "이 간격을 줄이는 방법은 표현을 늘리는 것이 아니라, 지금 느낀 것을 한 문장으로 미리 정해 두는 것입니다. 길게 설명하려 하면 다시 닫히게 됩니다.",
-            "연습은 한 문장이면 됩니다. 오늘 느낀 것을 '나는 지금 ~하다'로 적어 보게. 상대에게 설명하려 들면 문장이 길어지고, 길어지면 닫힙니다. 짧은 문장 하나가 관계의 온도를 바꿉니다."
-          ],
-          quote: "마음은 설명이 아니라 반복으로 전해집니다."
-        };
-      },
-
-      pattern: function () {
-        var sc = r.sipseong.count;
-        var hard = (r.months || []).filter(function (x) { return ["편관", "겁재", "상관"].indexOf(x.sip) >= 0; }).slice(0, 3)
-          .map(function (x) { return x.y + "년 " + x.m + "월"; });
-        return {
-          lead: "반복되는 세 가지",
-          paras: [
-            "첫째, " + EL[el.strongest] + "이 과해질 때입니다. " + W.EL_TEXT[el.strongest].over + " 이때 관계에서 속도가 어긋납니다.",
-            "둘째, " + EL[el.weakest] + "이 비거나 얇을 때입니다. " + W.EL_TEXT[el.weakest].lack + " 상대는 이 빈자리를 채워 주는 사람처럼 보이지만, 실제로는 그대가 스스로 채워야 하는 자리입니다.",
-            "셋째, " + (sc["겁재"] ? "겁재의 달에 사람과 돈이 함께 흔들립니다. 이 달의 약속은 다음 달에 부담이 됩니다." : "정관·편관이 겹치는 달에 책임이 몰립니다. 거절을 미루면 관계가 아니라 일이 무너집니다."),
-            "이 셋을 미리 알면 같은 자리에서 덜 넘어집니다. 넘어지는 것보다, 같은 자리에서 넘어지는 것이 오래 아픕니다.",
-            hard.length ? "이 셋이 겹치는 달은 " + hard.join(", ") + "입니다. 이 달에는 새 약속을 잡지 말고, 이미 한 약속을 지키는 데 쓰게. 같은 자리에서 넘어지지 않는 것만으로 1년이 달라집니다." : "올해 남은 기간에는 이 셋이 크게 겹치지 않습니다. 지금이 습관을 바꾸기에 가장 조용한 때입니다."
-          ],
-          quote: "습관을 바꾸면 사주가 허락한 범위 안에서 결과가 바뀝니다."
-        };
-      },
-
-      reunion: function () {
-        var hapMonths = (r.months || []).filter(function (x) { return x.rel === "합"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
-        return {
-          lead: "다시 이어지는 조건",
-          paras: [
-            "재회는 감정의 문제가 아니라 구조의 문제입니다. 헤어진 이유가 일지의 충이었다면 같은 자리에서 다시 부딪히고, 식상의 과함이었다면 같은 말이 또 나옵니다.",
-            "이 사주에서 관계가 흔들리는 지점은 " + (r.sipseong.count["상관"] ? "말이 앞서는 순간" : (r.sipseong.count["편관"] ? "상대를 압박하는 순간" : "감정을 늦게 꺼내는 순간")) + "입니다. 이 한 가지가 달라지지 않으면 다시 이어져도 같은 곳에서 멈춥니다.",
-            hapMonths.length ? ("연락과 만남이 자연스러워지는 달은 " + hapMonths.join(", ") + "입니다. 이 달에 먼저 연락하는 것이 아니라, 이 달까지 그대가 무엇을 바꿨는지를 준비해 두게.") : "올해 남은 기간에는 합의 달이 뚜렷하지 않습니다. 내년 상반기까지 준비를 쓰는 편이 좋습니다.",
-            "그리고 한 가지. 재회를 원하는 마음과 그 사람을 원하는 마음은 다를 때가 많습니다. 그 차이를 먼저 확인하게.",
-            "연락하기 전에 셋만 확인하게. 첫째, 그 사람이 아니라 그 시간이 그리운 것은 아닌지. 둘째, 헤어진 이유가 그대 쪽에 있었다면 그 한 가지를 실제로 바꿨는지. 셋째, 다시 만났을 때 첫 30분에 무엇을 말할지 정해 두었는지. 셋 다 '예'라면 그때 연락하게."
-          ],
-          quote: "다시 만나는 것은 운이지만, 다시 이어지는 것은 그대가 바뀐 몫입니다."
-        };
-      },
-
-      partner: function () {
-        var other = ctx.partner;
-        if (!other) {
-          return {
-            lead: "상대라는 사람",
-            paras: ["상대의 명부를 적지 않으셨으니, 이 장은 그대의 배우자 자리가 그리는 '상대의 결'로 대신합니다. " + m.love],
-            quote: "상대를 고르는 기준은 사주가 아니라 그대가 정합니다."
-          };
-        }
-        var om = masterOf(other), cm = ctx.compat || compat(r, other);
-        var ops = other.pillars, oel = other.elements;
-        return {
-          lead: "상대 — " + om.title + " (" + STEM[ops.day.stem] + ")",
-          paras: [
-            "상대의 일간은 " + STEM[ops.day.stem] + "(" + KO_STEM[ops.day.stem] + "), " + EL[STEM_EL[ops.day.stem]] + "의 기운을 가진 '" + om.title + "'입니다. " + om.desc,
-            "상대의 원국은 " + ganji(ops.year.stem, ops.year.branch) + "년 " + ganji(ops.month.stem, ops.month.branch) + "월 " + ganji(ops.day.stem, ops.day.branch) + "일" + (ops.hour ? " " + ganji(ops.hour.stem, ops.hour.branch) + "시" : "") + "입니다. 오행은 " + oel.counts.join("/") + "로, " + EL[oel.strongest] + "이 강하고 " + EL[oel.weakest] + "이 얇습니다.",
-            "두 사람의 일간은 " + cm.dayRelKo + "(" + cm.dayRel + ")입니다. " + (cm.dayRel === "상생" ? "한쪽이 다른 쪽을 살리는 결이라, 함께 있을 때 에너지가 덜 소모됩니다." : (cm.dayRel === "상극" ? "서로를 누르는 결이라, 가까울수록 말의 속도와 방식을 맞추는 훈련이 필요합니다." : "같은 기운이라 이해는 빠르지만, 같은 약점이 함께 커질 수 있습니다.")),
-            cm.fill.length ? ("상대는 그대에게 없는 " + cm.fill.join("·") + " 기운을 가지고 있습니다. 이 기운이 그대의 빈자리를 채워 주는 사람입니다.") : "상대가 그대의 빈 기운을 직접 채우지는 않습니다. 그 자리는 두 사람이 함께 만드는 생활로 채워야 합니다.",
-            "일지로 보면 " + cm.brKo + ". " + (cm.brRel === "합" ? "생활의 리듬이 자연스럽게 맞는 편입니다." : (cm.brRel === "충" ? "생활 습관에서 부딪히기 쉽습니다. 규칙을 정해 두면 충이 오히려 긴장을 만드는 힘이 됩니다." : "생활의 결이 크게 부딪히지도, 크게 겹치지도 않습니다.")),
-            "상대의 성격은 " + om.strength + " 그림자로는 " + om.shadow
-          ],
-          quote: "궁합은 맞는 사람을 찾는 일이 아니라, 맞춰 가는 사람을 알아보는 일입니다."
-        };
-      },
-
-      timing: function () {
-        var rows = r.months || [];
-        var chung = rows.filter(function (x) { return x.rel === "충"; }).map(function (x) { return x.y + "년 " + x.m + "월"; });
-        var hap = rows.filter(function (x) { return x.rel === "합"; }).slice(0, 4).map(function (x) { return x.y + "년 " + x.m + "월"; });
-        var gwan = rows.filter(function (x) { return x.sip === "정관" || x.sip === "편관"; }).slice(0, 4).map(function (x) { return x.y + "년 " + x.m + "월"; });
-        return {
-          lead: "옮기는 창과 머무는 달",
-          paras: [
-            "이동은 대운·세운·월이 겹치는 지점에서 정해집니다. 이 사주에서 옮기는 힘은 " + ((r.sinsal || []).some(function (s) { return s.name === "역마"; }) ? "역마가 있어 이동 자체가 길한 쪽입니다" : "역마가 두드러지지 않아, 옮길 때 준비가 더 필요합니다") + ".",
-            "옮기는 창 — " + (chung.length ? chung.slice(0, 3).join(", ") + "입니다. 이 달은 자리가 바뀌는 달이라 이직·이사·계약을 여기에 맞추면 흐름이 덜 꺾입니다." : "뚜렷한 충의 달이 없습니다. 다음 대운 전환기를 기준으로 잡는 편이 좋습니다."),
-            "사람과 인연의 달 — " + (hap.length ? hap.join(", ") : "두드러지지 않습니다") + ". 시험·면접·공식 절차는 " + (gwan.length ? gwan.join(", ") : "관성이 두터운 달") + "이 유리합니다.",
-            "머무는 달 — 편관이 겹치고 지출이 커지는 달입니다. 이 달에 계약을 서두르면 조건을 놓칩니다. 결정은 다음 달로 미루게.",
-            "실제로 옮길 때의 순서입니다. ① 옮기기 3개월 전 — 지금 자리에서 정리할 것과 넘길 것을 문서로 만든다. ② 2개월 전 — 새 자리의 사람을 한 번 만나 본다(면접이 아니라 대화). ③ 1개월 전 — 돈의 계산을 끝낸다(이사비·보증금·공백기 생활비). 이 셋이 끝나지 않은 채 달만 맞추면, 좋은 달도 손해로 바뀝니다."
-          ],
-          quote: "좋은 달을 고르는 것이 아니라, 손해가 적은 달을 고르는 것입니다."
-        };
+  /* 엔진이 만든 '~습니다 / ~입니다 / ~ㅂ니다' 문장을 해요체로 바꾼다 */
+  var NI_PLAIN = {
+    "갈라집": "갈라져요", "갑": "가요", "강해집": "강해져요", "거듭": "거둬요",
+    "거칩": "거쳐요", "걸립": "걸려요", "고릅": "골라요", "굴립": "굴려요",
+    "기웁": "기워요", "길어집": "길어져요", "까다로워집": "까다로워져요",
+    "깨뜨립": "깨뜨려요", "끌립": "끌려요", "끌어당깁": "끌어당겨요",
+    "나갑": "나가요", "나옵": "나와요", "납": "나요", "내립": "내려요",
+    "냅": "내요", "넓어집": "넓어져요", "놓칩": "놓쳐요", "느낍": "느껴요",
+    "느립": "느려요", "늘어집": "늘어져요", "다릅": "달라요", "달라집": "달라져요",
+    "달립": "달려요", "담깁": "담겨요", "답답해집": "답답해져요", "댑": "대요",
+    "데웁": "데워요", "돌아갑": "돌아가요", "돕": "도와요", "됩": "돼요",
+    "둡": "둬요", "들어옵": "들어와요", "듭": "들어요", "따라옵": "따라와요",
+    "따릅": "따라요", "뛰어납": "뛰어나요", "막힙": "막혀요", "만듭": "만들어요",
+    "맑힙": "맑혀요", "맴돕": "맴돌아요", "모읍": "모아요", "몰립": "몰려요",
+    "물러납": "물러나요", "미룹": "미뤄요", "바꿉": "바꿔요", "바뀝": "바뀌어요",
+    "받칩": "받쳐요", "버립": "버려요", "벼립": "벼려요", "봅": "봐요",
+    "부딪힙": "부딪혀요", "불가능해집": "불가능해져요", "비웁": "비워요",
+    "비춥": "비춰요", "빛납": "빛나요", "빠릅": "빨라요", "생깁": "생겨요",
+    "씁": "써요", "아닙": "아니에요", "알아차립": "알아차려요", "앞섭": "앞서요",
+    "어울립": "어울려요", "여깁": "여겨요", "열립": "열려요", "예민해집": "예민해져요",
+    "오갑": "오가요", "옵": "와요", "완성됩": "완성돼요", "이깁": "이겨요",
+    "이룹": "이뤄요", "이어집": "이어져요", "자랍": "자라요", "잡아냅": "잡아내요",
+    "적십": "적셔요", "좁아집": "좁아져요", "줍": "줘요", "지나갑": "지나가요",
+    "지칩": "지쳐요", "지킵": "지켜요", "찾아옵": "찾아와요", "채웁": "채워요",
+    "챙깁": "챙겨요", "치릅": "치려요", "칩": "쳐요", "커집": "커져요",
+    "큽": "커요", "키웁": "키워요", "탑": "타요", "피웁": "피워요",
+    "흐릅": "흘러요", "흐트러집": "흐트러져요", "흔들립": "흔들려요", "흘러갑": "흘러가요"
+  };
+  function polite(s) {
+    if (!s) return "";
+    var t = String(s);
+    var IRREG = { "돕": "도와", "쉽": "쉬워", "어렵": "어려워", "춥": "추워", "덥": "더워", "맵": "매워" };
+    t = t.replace(/([가-힣]+)습니다/g, function (all, stem) {
+      var last = stem.charAt(stem.length - 1);
+      var code = last.charCodeAt(0) - 0xAC00;
+      if (code < 0 || code > 11171) return all;
+      var vowel = Math.floor(code / 28) % 21;
+      for (var k in IRREG) {
+        if (stem.slice(-k.length) === k) return stem.slice(0, -k.length) + IRREG[k] + "요";
       }
-    };
-
-    product.chapters.forEach(function (c, i) {
-      var fn = R[c.r];
-      if (!fn) return;
-      var body = fn.call(null);
-      var extra = extraPara(c.r, r, m, st, ys, p, el);
-      if (extra && body.paras) body.paras.push(extra);
-      out.push({
-        n: i + 1, role: c.r, r: c.r, title: c.t, lead: body.lead,
-        paras: (body.paras || []).filter(Boolean), quote: body.quote || "", table: body.table || ""
-      });
+      return stem + ((vowel === 0 || vowel === 8) ? "아요" : "어요");
     });
-    return out;
+    t = t.replace(/([가-힣])입니다/g, function (_, a) {
+      var jong = (a.charCodeAt(0) - 0xAC00) % 28;
+      return a + (jong > 0 ? "이에요" : "예요");
+    });
+    t = t.replace(/([가-힣]+)니다/g, function (all, w) { return NI_PLAIN[w] || all; });
+    t = t.replace(/합니다/g, "해요").replace(/됩니다/g, "돼요");
+    return t;
   }
-
-  /* ================= 13. 장별 보강 문단 ================= */
-  function extraPara(role, r, m, st, ys, p, el) {
-    var months = r.months || [];
-    var marks = months.filter(function (x) { return x.mark; });
-    var fmt = function (x) { return x.y + "년 " + x.m + "월"; };
-    if (role === "seun") {
-      var feb = months.filter(function (x) { return x.sip === "편관"; })[0];
-      return "2027년에 피할 것 셋. 첫째, 1월에 큰 계약을 몰지 마세요 — 해가 열리는 달은 결정보다 정리에 맞습니다. 둘째, " +
-        (feb ? fmt(feb) + " 편관의 달" : "편관이 도는 달") + "에 사람과 다투면 그 말이 오래 남습니다. 셋째, 12월에 새 일을 벌이면 다음 해로 빚이 넘어갑니다. 대신 " +
-        (marks.length ? marks.slice(0, 3).map(fmt).join(", ") + "에 미뤄 둔 절차를 끝내게." : "3월과 9월에 미뤄 둔 절차를 끝내게.");
-    }
-    if (role === "daewun") {
-      var rows = r.daeunRows || [];
-      var turns = rows.filter(function (x) { return x.fromYear >= r.thisYear - 2 && x.fromYear <= r.thisYear + 12; })
-        .map(function (x) { return x.fromYear + "년(" + x.fromAge + "세)"; });
-      return "전환기는 " + (turns.length ? turns.join(", ") : "표의 다음 구간") + "입니다. 대운이 바뀌는 해는 이사·이직·관계의 재편이 겹치므로, 6개월 전부터 새 판을 준비하고 6개월 뒤에 옮기게. 준비 없이 옮기면 배경만 바뀌고 결과는 그대로입니다.";
-    }
-    if (role === "monthly") {
-      var good = months.filter(function (x) { return ["정재", "정관", "식신", "정인"].indexOf(x.sip) >= 0; }).length;
-      return "이 " + months.length + "개월을 한 문장으로 줄이면 — 문턱은 " + marks.length + "번, 결정에 유리한 달은 " + good + "번입니다. 문턱의 달에는 방향을 정하고, 결정의 달에는 서류와 돈을 끝내게. 나머지 달은 쌓는 데 쓰면 됩니다.";
-    }
-    if (role === "timing") {
-      var chung = months.filter(function (x) { return x.rel === "충"; });
-      var hap = months.filter(function (x) { return x.rel === "합"; });
-      var gwan = months.filter(function (x) { return x.sip === "정관" || x.sip === "편관"; });
-      return "옮기는 창을 달로 적으면 이렇습니다. " +
-        (chung.length ? "자리가 바뀌는 달 — " + chung.slice(0, 3).map(fmt).join(", ") + ". 이 달에 계약·이사·이직을 맞추면 흐름이 덜 꺾입니다. 다만 충은 말이 세지는 달이니, 협상은 서류로 남기게. " : "") +
-        (hap.length ? "사람이 붙는 달 — " + hap.slice(0, 3).map(fmt).join(", ") + ". 소개·면접·인연은 이 달이 낫습니다. " : "") +
-        (gwan.length ? "절차가 열리는 달 — " + gwan.slice(0, 3).map(fmt).join(", ") + ". 시험·승인·계약서에 유리합니다." : "");
-    }
-    if (role === "work") {
-      var rows2 = r.daeunRows || [];
-      var nextTurn = rows2.filter(function (x) { return x.fromYear > r.thisYear; })[0];
-      return "3년 안에 자리를 옮긴다면, " + (nextTurn ? nextTurn.fromYear + "년(" + nextTurn.fromAge + "세)의 " + nextTurn.sip + " 대운이 문입니다. " + nextTurn.desc : "지금 대운 안에서 움직이는 편이 낫습니다.") +
-        " 옮길 때는 직함보다 '이 일을 3년 할 수 있는가'를 기준으로 보게. " + EL[el.strongest] + "이 강한 사주는 그 기운을 쓰는 자리에서 오래 버팁니다.";
-    }
-    if (role === "health") {
-      var cl = r.climate || {};
-      return "생활로 옮기면 이렇습니다. " + (cl.temp === "찬 편" ? "몸이 차니 아침에 따뜻한 물과 햇빛을 먼저, 찬 음식은 줄이게." : cl.temp === "더운 편" ? "열이 오르니 오후 3시 이후의 강한 운동을 피하고, 잠들기 전 화면을 30분 끊게." : "기온 차에 약하니 환절기 옷과 수면 시간을 먼저 챙기게.") +
-        " " + (cl.humid === "건조한 편" ? "건조하니 물과 보습, 호흡을 챙기고." : cl.humid === "습한 편" ? "습하니 소화와 붓기를 살피고, 저녁을 가볍게." : "습도가 고르니 규칙적인 시간이 가장 큰 약입니다.") +
-        " 사주는 진단이 아니라 리듬의 지도이니, 몸이 보내는 신호가 반복되면 병원이 먼저입니다.";
-    }
-    if (role === "inner") {
-      var sc2 = r.sipseong.count;
-      return "상대 유형별로 반응이 다릅니다. " + (sc2["상관"] ? "말이 빠른 상대에게는 한 박자 늦게 답하면 힘이 덜 들어가고," : "조용한 상대에게는 먼저 한 문장을 꺼내야 관계가 시작됩니다.") +
-        " " + (sc2["정관"] ? "규칙을 중시하는 상대에게는 약속을 문서로 남기면 신뢰가 빨리 쌓입니다." : "자유로운 상대에게는 간섭 대신 초대를 쓰게.") +
-        " 이 사주는 " + (st.grade === "신강" ? "혼자서도 중심이 서니, 상대에게 '필요하다'는 말을 아끼지 않는 것이 오히려 관계를 살립니다." : "상대에게 기대는 만큼, 기대를 한 사람에게 몰지 않는 것이 오래 갑니다.");
-    }
-    if (role === "pattern") {
-      var salNames = (r.sinsal || []).map(function (x) { return x.name; });
-      return "신살로 보면 " + (salNames.length ? salNames.join("·") + "이 이 사주의 반복을 거듭니다. 도화가 있으면 사람 문제로, 역마가 있으면 이동 문제로, 화개가 있으면 혼자만의 문제로 같은 자리에서 넘어집니다." : "두드러진 신살이 없어, 반복은 사람보다 습관에서 옵니다.") +
-        " 그래서 이 사주의 숙제는 '상황을 바꾸는 것'이 아니라 '같은 상황에서 다르게 반응하는 것'입니다.";
-    }
-    if (role === "chejung") {
-      var gisinMonths = months.filter(function (x) { return BRANCH_EL[x.branch] === ys.gisin || STEM_EL[x.stem] === ys.gisin; }).slice(0, 3).map(fmt);
-      return "기신 " + EL[ys.gisin] + "이 겹치는 달은 " + (gisinMonths.length ? gisinMonths.join(", ") : "두드러지지 않습니다") + ". 이 달에는 새 계약·새 인연·큰 지출을 피하고, 이미 한 일을 마무리하는 데 쓰게. 개운은 더하는 일보다 빼는 일에서 먼저 옵니다.";
-    }
-    if (role === "sipseong") {
-      var all = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
-      var missing = all.filter(function (k) { return !r.sipseong.count[k]; });
-      if (!missing.length) return "열 가지가 다 있어 대체로 무난합니다. 다만 어느 하나도 두텁지 않아, 한 가지 역할에 오래 묶이면 그 힘이 마릅니다. 3년마다 역할을 한 번씩 바꿔 보게.";
-      return "없는 힘은 사람과 환경으로 채우게. " + missing.slice(0, 3).map(function (k) {
-        return k + "이 없으니 " + (k === "정관" || k === "편관" ? "규칙을 정해 주는 사람(멘토·상사)" : k === "정재" || k === "편재" ? "돈을 관리해 주는 장치(자동이체·회계)" : k === "식신" || k === "상관" ? "만들어 내는 습관(글·요리·기록)" : k === "정인" || k === "편인" ? "배움의 자리(수업·독서)" : "함께 하는 동료") + "을 곁에 두게";
-      }).join(". ") + ".";
-    }
-    return "";
+  function polishChapter(b) {
+    var f = function (x) { return typeof x === "string" ? polite(x) : x; };
+    if (!b) return b;
+    b.summary = f(b.summary || "");
+    b.paras = (b.paras || []).filter(Boolean).map(f);
+    b.quote = f(b.quote || "");
+    b.cards = (b.cards || []).filter(Boolean).map(function (c) {
+      return { icon: c.icon, kind: f(c.kind), title: f(c.title), text: f(c.text) };
+    });
+    if (b.list) b.list = b.list.map(function (x) { return { k: f(x.k), badge: f(x.badge), text: f(x.text) }; });
+    if (b.steps) b.steps = b.steps.map(function (x) { return { n: x.n, range: f(x.range), text: f(x.text) }; });
+    if (b.months) b.months = b.months.map(function (x) { var y = {}; for (var k in x) y[k] = f(x[k]); return y; });
+    if (b.daeunList) b.daeunList = b.daeunList.map(function (x) { var y = {}; for (var k in x) y[k] = f(x[k]); return y; });
+    return b;
   }
+  function plainTag(t) { return String(t || "").replace(/^[^·]*·\s*/, "").trim(); }
+  /* 월운 한 줄 조언 · 신호등 */
+  function monthAdvice(x) {
+    var t;
+    if (x.rel === "충") t = "자리와 관계가 흔들리는 달 — 이사·이직·계약을 여기에 맞추면 오히려 흐름이 열려요.";
+    else if (x.rel === "합" && (x.sip === "정관" || x.sip === "편관")) t = "계약·시험에 좋은 달 — 미뤄 둔 서류를 끝내기 좋아요.";
+    else if (x.rel === "합") t = "사람이 들어오는 달 — 소개·면접·약속을 미루지 마세요.";
+    else if (x.dohwa) t = "인연과 노출의 달 — 만남의 자리를 한 번 만들어 보세요.";
+    else t = MONTH_ADVICE[x.sip] || "";
+    return t.indexOf(" — ") >= 0 ? t.split(" — ").slice(1).join(" — ") : t;
+  }
+  function monthLight(x) {
+    if (x.rel === "충" || x.sip === "겁재" || (x.sip === "편관" && x.rel !== "합")) return "red";
+    if (["정재", "정관", "식신", "정인"].indexOf(x.sip) >= 0) return "green";
+    return "amber";
+  }
+  var LIGHT_KO = { green: "좋은 달", amber: "무난한 달", red: "조심할 달" };
 
-  /* ================= 14. 기본 계산 확장 ================= */
+  /* ================= 13. 기본 계산 확장 ================= */
   function enhance(base, opt) {
     opt = opt || {};
     var p = base.pillars, dm = p.day.stem;
@@ -1291,13 +947,644 @@
     return base;
   }
 
+  /* ================= 14. 장 본문 (쉬운 말) ================= */
+  function buildChapters(r, product, ctx) {
+    ctx = ctx || {};
+    var m = masterOf(r);
+    var p = r.pillars, el = r.elements, st = r.strength, ys = r.yongsin;
+    var dm = p.day.stem, dmEl = STEM_EL[dm];
+    var jh = johu(dm, p.month.branch);
+    var cl = climateOf(r);
+    var acts = analyze(r);
+    var months = r.months || [];
+    var daeuns = daeunRows(r);
+    var out = [];
+
+    var cur = r.currentDaeun;
+    var curRow = null;
+    daeuns.forEach(function (x) { if (x.now) curRow = x; });
+    var nextRow = null;
+    if (curRow) daeuns.forEach(function (x) { if (x.fromYear > curRow.fromYear && (!nextRow || x.fromYear < nextRow.fromYear)) nextRow = x; });
+    var sc = r.sipseong.count, top = r.sipseong.top;
+    var marks = months.filter(function (x) { return x.mark; });
+    var y2027 = { s: mod(2027 - 4, 10), b: mod(2027 - 4, 12) };
+    var sip2027 = W.sipsungOf(dm, y2027.s);
+
+    var R = {
+      /* ---------- 1. 원국 ---------- */
+      wonguk: function () {
+        var season = seasonOf(p.month.branch);
+        var unsDay = unsung(dm, p.day.branch);
+        var unsList = ["year", "month", "day", "hour"].filter(function (k) { return p[k]; }).map(function (k) {
+          return pillarName(k) + " " + KO_BRANCH[p[k].branch] + " — " + unsung(dm, p[k].branch);
+        }).join(" · ");
+        var salNames = (r.sinsal || []).map(function (s) { return s.name; });
+        var salText = salNames.length
+          ? salNames.map(function (n) { return n + "(" + (SINSAL_PLAIN[n] || "") + ")"; }).join(", ")
+          : "두드러진 신살은 없어요";
+        var jjDay = jijanggan(p.day.branch).map(function (j) { return KO_STEM[j.idx] + "(" + j.role + ")"; }).join(" · ");
+        var hourText = p.hour
+          ? ganji(p.hour.stem, p.hour.branch) + "시"
+          : "시각을 적지 않으셔서 시주를 비우고 세 기둥으로 읽었어요";
+        return {
+          summary: "년 " + ganji(p.year.stem, p.year.branch) + " · 월 " + ganji(p.month.stem, p.month.branch) +
+            " · 일 " + ganji(p.day.stem, p.day.branch) + (p.hour ? " · 시 " + ganji(p.hour.stem, p.hour.branch) : "") +
+            " — " + season.s + "의 기운이 배경에 깔린 사주예요.",
+          paras: [
+            "여덟 글자는 네 칸으로 나뉘어요. 태어난 해(년주), 달(월주), 날(일주), 시각(시주)이고, 칸마다 인생의 다른 자리를 맡아요.",
+            "년주는 어릴 때와 바깥 환경, 월주는 사회와 부모, 일주는 **나와 배우자**, 시주는 말년과 결과예요. 그래서 같은 글자라도 어느 칸에 있느냐에 따라 하는 일이 달라져요.",
+            "가운데 일주 위쪽 글자인 **" + STEM[dm] + "(" + KO_STEM[dm] + ")**" + (hasBatchim(KO_STEM[dm]) ? "이" : "가") + " 곧 '나'예요. 한마디로 **" + m.title + "** — " + m.desc.split(". ")[0] + ".",
+            "지지 속에는 글자가 두세 개씩 숨어 있어요(지장간). 일지 " + KO_BRANCH[p.day.branch] + "에는 " + jjDay + (hasBatchim(jjDay) ? "이" : "가") + " 들어 있어요. 겉으로 보이는 글자보다 이 숨은 글자가 속마음과 가까운 사람을 대하는 방식을 더 많이 만들어요.",
+            "일지 " + KO_BRANCH[p.day.branch] + "은 열두 자리 중 '" + unsDay + "' — " + (UNSUNG_PLAIN[unsDay] || "") + "이고, 평생 되돌아오는 자리예요. 네 기둥의 열두 자리는 아래 표에서 한 줄로 볼 수 있어요.",
+            "기운에 붙은 별(신살)은 " + salText + "."
+          ],
+          cards: [
+            card("💚", "강점", "드러내는 힘이 있어요", m.title + " — " + (m.strength || "")),
+            card("⚠️", "조심", "같은 실수를 반복할 때", (r.sinsal || []).length
+              ? salNames.join("·") + (hasBatchim(salNames[salNames.length - 1] || "") ? "은" : "는") + " 나쁜 별이 아니라 '반복되는 습관'이에요. 같은 자리에서 넘어질 때 이 별이 커져요."
+              : "눈에 띄는 별은 없지만, 강한 기운이 과해지는 때가 조심할 지점이에요."),
+            card("💡", "해볼 것", "표를 한 번만 천천히", "바로 아래 원국표에서 내 일주(나)와 숨은 글자(지장간)를 먼저 찾아보세요. 나머지는 그다음에 읽어도 늦지 않아요.")
+          ],
+          quote: "여덟 글자는 명령이 아니라 지도예요. 지도는 길을 보여 주지만, 걷는 건 그대 몫이에요."
+        };
+      },
+
+      /* ---------- 2. 일간 ---------- */
+      ilgan: function () {
+        var unsDay = unsung(dm, p.day.branch);
+        var season = seasonOf(p.month.branch);
+        var same = season.e === dmEl;
+        return {
+          summary: "한마디로 — **" + m.title + "**. " + (m.strength || "자기 결이 또렷한 사람이에요."),
+          paras: [
+            m.desc,
+            "이 그릇의 강점은 이래요. " + (m.strength || ""),
+            "그림자는 이래요. " + (m.shadow || ""),
+            "여기에 일지 " + KO_BRANCH[p.day.branch] + "(" + unsDay + ")" + (hasBatchim(unsDay) ? "이" : "가") + " 겹쳐요. " + (UNSUNG_PLAIN[unsDay] || "") + "라서, " +
+              (unsDay === "묘" ? "겉으로 드러내기보다 안에 쌓아 두는 힘이 있어요. 느려 보여도 쌓인 것은 한 번에 값이 돼요."
+                : unsDay === "제왕" ? "힘이 센 만큼 주변을 누르기 쉬워요. 한 번씩 '지금 내가 세게 말했나'를 확인해 보세요."
+                  : unsDay === "건록" ? "내 몫이 분명할 때 안정돼요. 공동의 성과에서는 몫을 먼저 정해 두세요."
+                    : UNSUNG_DEEP[unsDay] || ""),
+            "태어난 계절은 " + season.s + " — " + EL_SHORT[season.e] + "의 기운이 배경에 깔린 때예요. " +
+              (same ? "일간과 같은 계절이라 자기 결이 자연스럽게 자라요. 다만 같은 기운이 겹치면 과열되기 쉬우니 속도를 늦춰 주는 사람이 곁에 있으면 좋아요."
+                : "일간과 다른 계절이라 그 기운을 밖에서 얻어요. 그래서 어떤 자리에 놓이느냐가 결과를 크게 바꿔요."),
+            "이 그릇이 값이 되는 자리는 " + (m.work || "") + " 무엇을 하든 **사람 앞에 보이는 일**에서 힘이 나요."
+          ],
+          cards: [
+            card("💚", "강점", m.key + "의 힘", (m.strength || "")),
+            card("⚠️", "그림자", "여기서 자주 미끄러져요", (m.shadow || "")),
+            card("💡", "해볼 것", "오늘 한 문장", (m.advice || "") + " 말로 꺼내는 연습이 이 그릇을 가장 빨리 자라게 해요.")
+          ],
+          quote: m.advice
+        };
+      },
+
+      /* ---------- 3. 오행 ---------- */
+      ohaeng: function () {
+        var cnt = el.counts;
+        var strongest = el.strongest, weakest = el.weakest;
+        var countsText = [0, 1, 2, 3, 4].map(function (i) { return EL_SHORT[i] + " " + cnt[i]; }).join(" · ");
+        return {
+          summary: countsText + " — " + josa(EL_SHORT[strongest], "i") + " 가장 두껍고, " + josa(EL_SHORT[weakest], "i") + " 가장 얇아요.",
+          paras: [
+            "여덟 글자를 다섯 기운으로 나눠 세면 " + countsText + "개예요. 많은 기운은 그 사람이 자주 쓰는 힘이고, 적은 기운은 스스로 채워야 하는 자리예요.",
+            "이 사주는 **" + EL_SHORT[strongest] + "이 가장 두터워요**. " + W.EL_TEXT[strongest].theme + " 쪽으로 자연스럽게 힘이 실려요. " + W.EL_TEXT[strongest].good,
+            "반대로 **" + josa(EL_SHORT[weakest], "eun") + " 얇아요**. " + W.EL_TEXT[weakest].lack + " 이건 약점이 아니라 '채우는 방향'이에요.",
+            "일간을 돕는 기운과 쓰는 기운의 무게를 재면 " + Math.round(st.support) + " 대 " + Math.round(st.use) + " — 비율로 " + st.ratio + "% 대 " + (100 - st.ratio) + "%예요. 그래서 이 사주는 **" + st.grade + "**으로 봐요. " +
+              (st.grade === "신강" ? "배터리가 넉넉한 대신, 쓰지 않으면 안에서 열이 돌아요. 밖으로 쓰는 일이 곧 건강이에요."
+                : st.grade === "신약" ? "배터리가 크지 않은 대신, 충전을 잘하면 오래 가요. 잠·식사·사람이 곧 연료예요."
+                  : "균형이 잡힌 대신, 스스로 방향을 정하지 않으면 남의 판에서 살게 돼요."),
+            "그래서 필요한 기운(용신)은 **" + EL_PLAIN[ys.yongsin] + "**, 도와주는 기운(희신)은 " + EL_PLAIN[ys.huisin] + "이에요. 반대로 과해지면 먼저 흔들리는 기운(기신)은 " + EL_PLAIN[ys.gisin] + "이고요.",
+            "온도는 " + cl.temp + ", 습도는 " + cl.humid + "이에요. " + cl.note
+          ],
+          cards: [
+            card("💚", "강점", EL_SHORT[strongest] + "의 힘", W.EL_TEXT[strongest].theme + " — 이 기운을 쓰는 자리에서 사람들이 나를 찾아요."),
+            card("⚠️", "조심", josa(EL_SHORT[weakest], "i") + " 비는 순간", W.EL_TEXT[weakest].lack),
+            card("💡", "해볼 것", EL_SHORT[weakest] + " 채우기 3가지", EL_FILL[weakest].split(", ").map(function (t, i) { return ["① ", "② ", "③ "][i] + t; }).join("  ") + " — 셋 중 하나만 90일 지켜 보세요.")
+          ],
+          quote: "부족한 기운은 약점이 아니라 방향이에요. 채우는 사람에게 그 기운이 들어와요."
+        };
+      },
+
+      /* ---------- 4. 조후 ---------- */
+      johu: function () {
+        var need = jh.need || [];
+        var parts = need.map(function (han) {
+          var idx = stemIdx(han), sip = W.sipsungOf(dm, idx), pr = presenceOf(r, han);
+          var where = pr.exposed.length ? "여덟 글자에 떠 있어요" : (pr.hidden.length ? "숨은 글자로만 있어요" : "여덟 글자에 없어요");
+          return { han: STEM[idx], ko: KO_STEM[idx], mean: SIPSUNG_PLAIN[sip] || "", where: where, there: pr.count > 0 };
+        });
+        var first = need[0] ? stemIdx(need[0]) : ys.yongsin;
+        var sameAsYong = need[0] && STEM_EL[first] === ys.yongsin;
+        var needText = need.map(function (han) {
+          var idx = stemIdx(han);
+          return STEM[idx] + "(" + KO_STEM[idx] + "·" + EL_SHORT[STEM_EL[idx]] + ")";
+        }).join(", ");
+        return {
+          summary: jh.climate.name.replace(/\(.*\)/, "") + "에 태어난 " + STEM[dm] + " — 필요한 건 **" +
+            (parts[0] ? josa(parts[0].ko, "i") + " 장작, " : "") + (parts[1] ? parts[1].ko + "이 물" : "") + "**이에요.",
+          paras: [
+            "태어난 달이 **" + jh.climate.name + "** 이에요. " + jh.climate.c + "라, 주변의 온도와 습도가 지금의 나를 만들었어요.",
+            "그래서 이 사주에 필요한 글자는 " + needText + "예요. 옛 조후표는 이 상황을 ‘" + (jh.reason || "").replace(/[.]$/, "").replace(/습니다$/, "는다").replace(/입니다$/, "이다") + "’라고 적었어요. 쉽게 말하면, 장작을 넣어 불을 살리고 물로 열을 식히라는 뜻이에요.",
+            parts.length > 1
+              ? "**" + parts[0].ko + "(나무)**는 새로 시작하고 키우는 쪽 — 불이 계속 타도록 장작을 넣는 역할이에요. **" + parts[1].ko + "(물)**은 흐르고 씻는 쪽 — 타는 불을 식혀 주는 역할이고요."
+              : "이 달에는 " + (parts[0] ? parts[0].ko : "") + " 하나만 있어도 숨이 쉬어져요.",
+            "실제로 내 여덟 글자를 확인해 보면 — " + parts.map(function (x) { return x.han + "(" + x.ko + ")은 " + x.where; }).join(", ") + ". " +
+              (parts[0] && !parts[0].there
+                ? "그래서 **" + parts[0].ko + "을 일상에서 일부러 꺼내 써야 해요.** 새로 배우고, 계획을 세우고, 뭔가를 키우는 일이 이 사주의 충전기예요."
+                : parts[0] && parts[0].there
+                  ? "이미 절반은 갖고 태어났어요. 그 글자가 가리키는 방식 — " + parts[0].mean + " — 을 일에서 쓰면 오래 갑니다."
+                  : ""),
+            "억부로 잡은 필요한 기운은 " + EL_SHORT[ys.yongsin] + ", 계절이 요구하는 글자는 " + ieyo(need[0] ? EL_SHORT[STEM_EL[first]] : "") + ". " +
+              (sameAsYong ? "둘이 같은 방향이라, 버는 방식과 회복하는 방식이 하나예요. 그 기운을 쓰는 일이 곧 개운이에요."
+                : "둘이 달라요. 그래서 '버는 방식(" + EL_SHORT[ys.yongsin] + ")'과 '회복하는 방식(" + (need[0] ? EL_SHORT[STEM_EL[first]] : "") + ")'이 따로 있어요. 일에서는 앞의 것을, 쉼에서는 뒤의 것을 쓰세요."),
+            "참고로 계절 처방(조후)은 유파마다 보조 글자가 조금씩 달라요. 이 리포트는 궁통보감 표를 기준으로 하고, 세력(억부)과 함께 읽어요."
+          ],
+          cards: [
+            card("💚", "강점", "이미 가진 처방", (parts[0] && parts[0].there ? parts[0].ko + "을 갖고 태어났어요. " : "") + "필요한 기운을 알고 있다는 것만으로 절반은 해결돼요."),
+            card("⚠️", "조심", "열만 올리고 물 없이 달리기", "불은 물 없이 오래 못 타요. 일정을 꽉 채우고 쉼을 뒤로 미루면 먼저 몸이 신호를 보내요."),
+            card("💡", "해볼 것", "장작 하나 넣기", "이번 주에 새로 배우는 것 하나, 또는 계획 하나를 종이에 적어 보세요. 그게 " + (need[0] ? parts[0].ko : "필요한 기운") + "을 채우는 가장 쉬운 방법이에요.")
+          ],
+          quote: "같은 나무도 겨울에 태어났으면 불이 먼저고, 여름에 태어났으면 물이 먼저예요."
+        };
+      },
+
+      /* ---------- 5. 합충 ---------- */
+      hapchung: function () {
+        var natal = acts.natal.slice(0, 5).map(function (it) { return withPalaces(r, it, ""); });
+        var list = natal.map(function (x) {
+          var kind = x.label.split(" ")[0];
+          return {
+            k: x.where || "", badge: KIND_PLAIN[kind] || kind,
+            text: (KIND_TEXT[kind] || x.meaning) + (x.event ? " 실제로는 " + x.event + " 같은 일로 나타나요." : "")
+          };
+        });
+        var withD = cur ? against(r, cur.stem, cur.branch, "지금 대운") : [];
+        var w26 = against(r, mod(2026 - 4, 10), mod(2026 - 4, 12), "2026년");
+        var w27 = against(r, mod(2027 - 4, 10), mod(2027 - 4, 12), "2027년");
+        function brief(arr) {
+          return arr.slice(0, 2).map(function (x) { return x.short.replace("원국 ", "") + " — " + x.meaning; }).join(" / ");
+        }
+        return {
+          summary: list.length
+            ? "여덟 글자 안에서 서로 붙거나 부딪히는 자리가 " + acts.natal.length + "곳 있어요. 그중 " + (withD.length ? "지금 대운이 건드리는 곳은 " + withD.length + "곳이에요." : "지금 대운은 조용한 편이에요.")
+            : "여덟 글자가 서로 크게 부딪히지 않는 드문 구조예요 — 큰 변동보다 완만한 흐름이 이어져요.",
+          paras: [
+            "여덟 글자는 서로 붙기도 하고(합) 부딪히기도 해요(충). 붙으면 사람과 일이 이어지고, 부딪히면 자리가 바뀌어요.",
+            "중요한 건 **부딪힘이 나쁜 게 아니라 '움직임'**이라는 점이에요. 준비된 사람에게는 이동이 기회가 되고, 준비 없는 사람에게는 사고가 돼요.",
+            list.length ? "이 사주에서 눈에 띄는 자리는 아래에 정리했어요. 어느 칸에서 생기는 일인지가 중요해요 — 월주면 직장, 일주면 가까운 사람이에요." : "이 사주는 여덟 글자가 서로 부딪히지 않아요. 그래서 큰 사건보다 스스로 움직여야 변화가 생기는 편이에요.",
+            cur
+              ? "지금 대운 " + josa(ganji(cur.stem, cur.branch), "eun") + " 이 중 " + withD.length + "곳을 건드려요. " +
+                (withD.length ? "그 자리의 일은 한 해로 끝나지 않고 10년에 걸쳐 길게 이어져요." : "지금은 배경이 조용한 대신, 내가 움직여야 변화가 생겨요.")
+              : "아직 첫 대운 전이라, 배경보다 내 선택이 더 크게 작용하는 때예요.",
+            "2026년 병오년은 " + (w26.length ? "원국과 " + w26.length + "곳에서 맞물려 바쁜 해" : "원국과 직접 부딪히지 않아 바깥일로 바쁜 해") +
+              ", 2027년 정미년은 " + (w27.length ? "원국과 " + w27.length + "곳에서 맞물리는 해" : "원국과 직접 부딪히지 않아 준비와 정리에 맞는 해") + "예요."
+          ],
+          list: list,
+          cards: [
+            card("💚", "강점", "붙는 자리에서 오는 복", "합이 있는 자리에는 사람과 일이 따라와요. 인연이 끊기지 않는 게 이 사주의 재산이에요."),
+            card("⚠️", "조심", "부딪히는 자리의 말", "충·형이 있는 자리에서는 말의 속도가 빨라져요. 그 자리 사람과는 한 박자 늦게 말해 보세요."),
+            card("💡", "해볼 것", "문서와 마감", "형·파·해는 같은 실수를 반복할 때 커져요. 약속을 적고 마감을 지키는 것만으로 절반이 막혀요.")
+          ],
+          quote: "충은 나쁜 것이 아니라 움직이는 것이에요. 준비된 사람에게는 이동이 기회가 돼요."
+        };
+      },
+
+      /* ---------- 6. 십성 ---------- */
+      sipseong: function () {
+        var all = ["비견", "겁재", "식신", "상관", "편재", "정재", "편관", "정관", "편인", "정인"];
+        var absent = all.filter(function (k) { return !sc[k]; });
+        var lines = all.filter(function (k) { return sc[k]; }).map(function (k) { return k + " " + sc[k]; }).join(", ");
+        var main = top[0], second = top[1];
+        var d1 = SIPSUNG_DEEP[main] || {}, d2 = SIPSUNG_DEEP[second] || {};
+        var glossary = all.map(function (k) {
+          return { k: k, text: SIPSUNG_PLAIN[k] + (sc[k] ? " · " + sc[k] + "개" : "") };
+        });
+        return {
+          summary: "겉으로 드러난 힘은 **" + top.slice(0, 3).join("·") + "** — 그중 '" + SIPSUNG_PLAIN[main] + "'가 중심이에요.",
+          paras: [
+            "십성은 여덟 글자가 삶에서 어떤 역할로 쓰이는지 열 가지로 이름 붙인 거예요. 어렵게 들리지만, 한 줄로 줄이면 아래 사전과 같아요.",
+            "이 사주에서 가장 두터운 힘은 **" + main + "(" + SIPSUNG_PLAIN[main] + ")** 이에요. " + (d1.self || ""),
+            second ? "그 뒤를 받치는 건 **" + second + "(" + SIPSUNG_PLAIN[second] + ")** 이에요. " + (d2.self || "") : "",
+            (d1.work ? "일에서는 " + d1.work : "") + (d1.money ? " 돈에서는 " + d1.money : ""),
+            "그림자는 " + (d1.shadow || "") + " 그래서 " + (d1.grow || ""),
+            absent.length
+              ? "반대로 " + absent.join("·") + "은 겉으로 드러나지 않았어요. 없는 게 아니라 앞에 나서지 않는 것이라, 필요할 때 사람이나 환경을 통해 들어와요."
+              : "열 가지가 모두 조금씩 있어요. 어느 하나에 몰리지 않은 사주라 역할을 바꿔 가며 살 수 있어요."
+          ],
+          list: glossary,
+          cards: [
+            card("💚", "강점", main + "의 힘", (d1.self || SIPSUNG_PLAIN[main])),
+            card("⚠️", "조심", "그 힘이 과해질 때", (d1.shadow || "")),
+            card("💡", "해볼 것", "한 가지만 바꾸기", (d1.grow || ""))
+          ],
+          quote: "힘은 많은 게 좋은 게 아니라, 쓰는 자리에 있는 게 좋아요."
+        };
+      },
+
+      /* ---------- 7. 대운 ---------- */
+      daewun: function () {
+        var remain = curRow ? Math.max(0, curRow.toYear - r.thisYear) : 0;
+        return {
+          summary: curRow
+            ? "지금은 **" + curRow.han + " 대운(" + curRow.fromAge + "~" + curRow.toAge + "세)** — '" + curRow.theme + "' 구간이에요. " + remain + "년 남았어요."
+            : "첫 대운은 " + r.daeun.startAge + "세에 시작해요.",
+          paras: [
+            "대운은 10년마다 바뀌는 **인생의 배경 음악** 같아요. 같은 성격이라도 배경이 바뀌면 결과가 달라져요.",
+            curRow
+              ? "지금 구간은 " + curRow.han + " 대운, " + curRow.fromAge + "~" + curRow.toAge + "세(" + curRow.fromYear + "~" + curRow.toYear + ")예요. 주제는 '" + curRow.theme + "'. " + curRow.desc
+              : "아직 첫 대운 전이에요. " + r.daeun.startAge + "세에 " + (r.daeun.list[0] ? ganji(r.daeun.list[0].stem, r.daeun.list[0].branch) : "") + " 대운이 열려요.",
+            nextRow
+              ? "다음은 **" + nextRow.han + " 대운(" + nextRow.fromAge + "세, " + nextRow.fromYear + "년부터)** — '" + nextRow.theme + "'. " + nextRow.desc
+              : "지금 표에 적힌 구간이 마지막이에요.",
+            nextRow ? "대운이 바뀌는 해는 이사·이직·관계 변화가 겹쳐요. 그 전후 1년은 큰 결정을 서두르지 말고, 6개월 전부터 다음 판을 준비하는 게 좋아요." : "",
+            "지금 구간에서 심은 것이 다음 구간에서 결실이 돼요. 그래서 지금 10년의 마지막 2년은 '준비'에 쓰는 게 남는 장사예요."
+          ],
+          daeunList: daeuns,
+          cards: [
+            card("💚", "지금 10년", curRow ? curRow.theme : "시작 전", curRow ? curRow.desc : ""),
+            card("⚠️", "조심", "대운이 바뀌는 해", "배경이 바뀌는 해에는 이사·이직·관계 변화가 겹쳐요. 준비 없이 옮기면 배경만 바뀌고 결과는 그대로예요."),
+            card("💡", "해볼 것", "지금 구간의 마지막 2년", "다음 10년에 무엇을 심을지 지금 적어 두세요. 그 준비가 다음 구간의 첫 결실이 돼요.")
+          ],
+          quote: "운은 문이지 길이 아니에요. 문을 지나 어디로 갈지는 그대가 정해요."
+        };
+      },
+
+      /* ---------- 8. 세운 ---------- */
+      seun: function () {
+        var s = y2027.s, b = y2027.b;
+        var uns = unsung(dm, b), rel = relOf(b, p.day.branch);
+        var yongHit = (BRANCH_EL[b] === ys.yongsin || STEM_EL[s] === ys.yongsin);
+        var d1 = SIPSUNG_DEEP[sip2027] || {};
+        var relText = rel === "합" ? "붙어요 — 사람과 자리가 함께 움직여요"
+          : rel === "충" ? "부딪혀요 — 자리와 관계가 흔들려요"
+            : rel === "same" ? "같은 글자예요 — 내 자리가 또렷해져요"
+              : "직접 얽히지 않아요 — 바깥일로 바빠요";
+        return {
+          summary: "2027 정미년 — **" + sip2027 + "(" + SIPSUNG_PLAIN[sip2027] + ")**" + (hasBatchim(sip2027) ? "이" : "가") + " 들어오는 해예요. 크게 벌이기보다 준비가 값을 하는 해예요.",
+          paras: [
+            "2027년은 정미(丁未)년이에요. 정화는 촛불, 미토는 마른 땅 — 크게 타오르지 않고 **오래 비추는 불**이 흙 위에 앉은 해예요.",
+            "그대의 일간 " + STEM[dm] + "에게 이 해는 " + sip2027 + "(" + SIPSUNG_PLAIN[sip2027] + ")" + (hasBatchim(SIPSUNG_PLAIN[sip2027]) ? "이" : "가") + " 들어오는 때예요. " + (d1.self || ""),
+            "지지 " + bJ(b, "eun") + " 일지 " + bJ(p.day.branch, "gwa") + " " + relText + ". 열두 자리로는 " + uns + " — " + (UNSUNG_PLAIN[uns] || "") + "예요.",
+            yongHit
+              ? "게다가 이 해의 기운이 필요한 기운(" + EL_SHORT[ys.yongsin] + ")과 같은 결이라, 미뤄 둔 일을 꺼내기 좋아요. 다만 좋은 해일수록 결정을 많이 하지 말고 하나에 몰아야 남아요."
+              : "이 해의 기운은 필요한 기운(" + EL_SHORT[ys.yongsin] + ")과 같은 결은 아니에요. 그래서 크게 벌이기보다 **준비와 정리**에 쓰면, 그 준비가 다음 해에 값을 해요.",
+            "올해 남은 12월은 정리와 마감의 달이에요. 미완을 하나만 끝내 두면 2027년 1월의 문이 가벼워져요."
+          ],
+          cards: [
+            card("💚", "강점", sip2027 + "의 해", (d1.self || "")),
+            card("⚠️", "조심", "좋은 해의 함정", "좋은 해일수록 일을 많이 벌여요. 결정을 세 개 이상 동시에 하지 마세요."),
+            card("💡", "해볼 것", "1월에 할 일", "연초에 큰 계약을 몰지 말고, 12월에 끝낸 일을 정리해 1월을 가볍게 시작하세요.")
+          ],
+          quote: "좋은 해는 기다리는 사람에게 오지 않아요. 준비한 사람에게만 좋은 해가 돼요."
+        };
+      },
+
+      /* ---------- 9. 월운 ---------- */
+      monthly: function () {
+        var green = months.filter(function (x) { return monthLight(x) === "green"; });
+        var red = months.filter(function (x) { return monthLight(x) === "red"; });
+        var rows = months.map(function (x) {
+          return {
+            key: x.key, y: x.y, m: x.m, han: x.han, sip: x.sip, uns: x.uns, rel: x.rel,
+            light: monthLight(x), lightKo: LIGHT_KO[monthLight(x)],
+            title: x.mark ? x.mark : (MONTH_TITLE[x.sip] || SIPSUNG_PLAIN[x.sip]),
+            advice: monthAdvice(x)
+          };
+        });
+        var fmt = function (x) { return x.y + "년 " + x.m + "월"; };
+        return {
+          summary: "13개월 중 **좋은 달 " + green.length + "개, 조심할 달 " + red.length + "개**. 문턱은 " + (marks.length ? fmt(marks[0]) + "(" + marks[0].mark + ")" : "두드러지지 않는 편") + "이에요.",
+          paras: [
+            "아래 달력은 2026년 12월부터 2027년 12월까지 열세 달이에요. 달마다 기운이 다르고, 그 기운이 나에게 어떤 역할로 들어오는지가 달라요.",
+            green.length ? "결정과 계약에 좋은 달은 " + green.slice(0, 4).map(fmt).join(", ") + "이에요. 서류와 돈이 함께 움직이는 달이라, 미뤄 둔 절차를 여기서 끝내면 좋아요." : "",
+            red.length ? "속도를 늦출 달은 " + red.slice(0, 4).map(fmt).join(", ") + "이에요. 말과 지출이 함께 커지니, 이 달에 한 약속은 다음 달에 후회로 돌아오기 쉬워요." : "",
+            "달을 고를 때는 '좋은 달'을 찾기보다 **손해가 적은 달**을 고르세요. 같은 결정도 어느 달에 하느냐에 따라 결과가 달라져요."
+          ],
+          months: rows,
+          cards: [
+            card("💚", "좋은 달", green.length ? green.slice(0, 3).map(fmt).join(" · ") : "두드러지지 않아요", "계약·시험·정리·저축에 유리해요."),
+            card("⚠️", "조심할 달", red.length ? red.slice(0, 3).map(fmt).join(" · ") : "두드러지지 않아요", "큰 지출과 큰 약속을 피하고, 이미 한 일을 마무리하세요."),
+            card("💡", "해볼 것", "달력에 세 개만 표시", "🟢 두 달과 🔴 한 달을 휴대폰 달력에 표시해 두면, 나머지는 저절로 굴러가요.")
+          ],
+          quote: "때를 아는 사람은 조급해하지 않아요. 준비한 사람만 그 문을 지나가요.",
+          table: "monthly"
+        };
+      },
+
+      /* ---------- 10. 직업 ---------- */
+      work: function () {
+        var d1 = SIPSUNG_DEEP[top[0]] || {};
+        var domains = top.slice(0, 3).map(function (k) { return WORK_BY_SIP[k]; }).filter(Boolean).map(function (d) {
+          var parts = d.split("—");
+          return { name: (parts[0] || "").trim(), where: (parts[1] || "").trim() };
+        });
+        var hasYeokma = (r.sinsal || []).some(function (s) { return s.name === "역마"; });
+        return {
+          summary: domains[0]
+            ? "이 사주가 힘을 내는 자리는 **" + domains[0].name + "** 쪽 — " + domains[0].where + "이에요."
+            : "혼자 결정하는 몫이 있는 자리보다, 만들어서 보여 주는 자리에서 힘이 나요.",
+          paras: [
+            (m.work || "") + " 여기에 " + top.slice(0, 2).join("·") + "이 두터워서, " + (domains[0] ? domains[0].name + "(" + domains[0].where + ")" : "") + " 쪽이 특히 잘 맞아요.",
+            (d1.work ? "가장 두터운 " + top[0] + "의 일 방식은 이래요. " + d1.work : ""),
+            "환경은 " + (st.grade === "신강" ? "혼자 결정할 몫이 있는 곳" : "뒤에서 받쳐 주는 사람이 있는 곳") + "이 맞아요. " +
+              (el.counts[2] >= 2 ? "흙 기운이 두터워 조직의 틀 안에서도 오래 버텨요." : "흙 기운이 얇아, 규칙만 있고 변화가 없는 곳에서는 빨리 지쳐요."),
+            (sc["정관"] || sc["편관"])
+              ? "관성(규칙·책임)이 있어 조직·자격·직책이 어울려요. " + ((sc["편관"] || 0) > (sc["정관"] || 0) ? "다만 편관이 더 두터워, 압박이 센 자리에서 힘을 쓰되 오래 머물면 몸이 상해요." : "정관이 두터워, 규칙이 분명한 곳에서 인정을 받아요.")
+              : "관성이 겉으로 드러나지 않아, 서열보다 자기 이름으로 하는 일이 편해요. 직함보다 결과물로 평가받는 자리를 고르세요.",
+            hasYeokma
+              ? "역마가 있어 이동·출장·현장이 있는 일이 오히려 리듬을 맞춰요. 한자리에 묶어 두는 직무는 피하세요."
+              : "역마가 두드러지지 않아 한자리에서 깊어지는 일이 맞아요. 잦은 이동이 있는 일은 피로가 오래 남아요.",
+            "피해야 할 자리는 **성과가 보이지 않는 반복 업무**예요. " + (m.key || "") + "의 힘을 쓰지 못하면 같은 일을 해도 두 배로 피곤해져요."
+          ],
+          cards: [
+            card("💚", "잘 맞는 자리", domains[0] ? domains[0].name : "만들어서 보여 주는 일", domains[0] ? domains[0].where : ""),
+            card("⚠️", "피할 자리", "반복만 있는 업무", "성과가 보이지 않으면 이 사주는 빨리 지쳐요. 같은 일이어도 결과를 눈으로 볼 수 있게 만들어 보세요."),
+            card("💡", "해볼 것", "포트폴리오 3개", "지금 잘하는 것을 세 개만 골라 남에게 보여 줄 형태로 만들어 두세요. 재능은 보일 때 직업이 돼요.")
+          ],
+          quote: "잘하는 일이 아니라, 오래 견딜 수 있는 일을 골라야 그 일이 값을 만들어요."
+        };
+      },
+
+      /* ---------- 11. 재물 ---------- */
+      money: function () {
+        var jae = (sc["편재"] || 0) + (sc["정재"] || 0);
+        var leak = [
+          EL_SHORT[el.strongest] + "의 소비 — " + W.EL_TEXT[el.strongest].theme + " 쪽으로 마음이 쏠려 계획에 없던 지출이 생겨요.",
+          (el.counts[0] >= 2 ? "사람을 위한 지출 — 나무 기운이 강해 관계를 넓히는 데 쓰는 돈이 많아요." : "관계 유지비 — 인연에 쓰는 돈은 손해가 아니지만, 경계를 정하지 않으면 조용히 커져요."),
+          EL_SHORT[el.weakest] + "의 부재 — " + W.EL_TEXT[el.weakest].lack
+        ];
+        var jaeText = jae > 0
+          ? "겉으로 드러난 재물의 힘은 " + jae + "개예요. " + (sc["편재"] ? "편재는 판을 키워 크게 버는 결, " : "") + (sc["정재"] ? "정재는 새지 않게 쌓는 결이에요. " : "")
+          : "겉으로 드러난 재물의 힘은 뚜렷하지 않아요. 돈이 없다는 뜻이 아니라, **돈이 일과 사람을 통해 들어오는 구조**라는 뜻이에요. 직접 쫓을수록 멀어지고, 잘하는 일을 깊게 할수록 따라와요.";
+        return {
+          summary: jae > 0 ? "재물의 힘 " + jae + "개 — 버는 방식은 분명하고, 문제는 **새는 곳 세 군데**예요." : "큰돈을 쫓는 구조가 아니라, **잘하는 일이 돈이 되는 구조**예요.",
+          paras: [
+            jaeText,
+            (m.money || ""),
+            "돈이 새는 곳은 셋이에요. " + leak.map(function (t, i) { return "(" + (i + 1) + ") " + t; }).join(" "),
+            (st.grade === "신강"
+              ? "재물을 지키는 힘은 있어요. 새는 건 관리가 아니라 **결정의 속도** 때문이에요. 큰 결정 앞에 하루를 두는 것만으로 새는 돈이 줄어요."
+              : "재물을 지키는 힘은 얇아요. 버는 힘보다 지키는 장치가 먼저예요. 자동이체·한도·분리 통장처럼 기계가 막아 주는 구조를 만드세요."),
+            "빌려주기와 보증은 이 사주에서 특히 조심할 자리예요. " + (sc["겁재"] ? "겁재가 있어 사람과 돈이 함께 흔들리는 달이 있어요. 그 달에 한 약속은 돌아오지 않을 수 있으니, 문서 없는 돈은 나가게 하지 마세요." : "관계에서 오는 부탁은 거절이 어려워요. 금액을 정해 두고 그 이상은 문서로 남기세요."),
+            "돈이 움직이는 달은 " + ((months || []).filter(function (x) { return x.sip === "정재" || x.sip === "편재"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; }).join(", ") || "재물의 힘이 도는 달") + "이에요. 이 달에 회수와 정리를 하면 나머지 달이 편해져요."
+          ],
+          cards: [
+            card("💚", "강점", "버는 힘", jae > 0 ? "재물의 결이 분명해요. 어디서 돈이 들어오는지 알고 있어요." : "돈이 사람과 일을 따라와요. 쫓지 않아도 잘하는 일에서 들어와요."),
+            card("⚠️", "조심", "새는 곳 3", leak.map(function (t) { return t.split(" — ")[0]; }).join(" · ")),
+            card("💡", "해볼 것", "기계로 막기", "분리 통장 하나, 카드 한도 하나, 자동이체 하나. 의지보다 장치가 오래가요.")
+          ],
+          quote: "버는 힘은 재능이고, 남기는 힘은 습관이에요."
+        };
+      },
+
+      /* ---------- 12. 인연 ---------- */
+      love: function () {
+        var spouseBr = p.day.branch, sEl = BRANCH_EL[spouseBr];
+        var dohwa = (r.sinsal || []).some(function (s) { return s.name === "도화"; });
+        var hapMonths = months.filter(function (x) { return x.rel === "합"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        var dohwaMonths = months.filter(function (x) { return x.dohwa; }).slice(0, 2).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        return {
+          summary: "일지 " + KO_BRANCH[spouseBr] + "(" + EL_SHORT[sEl] + ") — 곁에 두고 싶은 사람은 **" + (sEl === 2 ? "약속을 지키고 현실을 챙기는" : sEl === 3 ? "기준이 분명하고 정리하는" : sEl === 0 ? "새로 시작하는" : sEl === 1 ? "밝게 표현하는" : "생각이 깊은") + " 사람**이에요.",
+          paras: [
+            "일지 " + KO_BRANCH[spouseBr] + "은 배우자 자리예요. 평생 옆에 두고 싶어 하는 사람의 결을 여기서 봐요. 이 사주는 " + EL_SHORT[sEl] + "의 기운을 삶의 방식으로 삼는 사람에게서 안정을 느껴요.",
+            "그런데 실제로 마음을 흔드는 사람은 조금 달라요. " + josa(EL_SHORT[el.weakest], "i") + " 얇은 사주는 그 기운을 가진 사람에게 무의식적으로 끌려요. 그래서 **'편한 사람'과 '끌리는 사람'이 자주 갈라져요.**",
+            (m.love || ""),
+            dohwa ? "도화가 있어 사람을 끄는 힘이 커요. 다만 도화는 인연의 '수'를 늘리는 힘이지 '질'을 보장하지 않아요. 고르는 기준을 먼저 세우세요."
+              : "신살로는 도화가 두드러지지 않아요. 인연이 화려하게 들어오기보다 한 사람에게 오래 머무는 쪽이에요.",
+            "결혼으로 이어지는 조건은 두 가지예요. 하나는 일지가 붙는 해를 지나가는 것, 다른 하나는 그대가 " + EL_SHORT[el.weakest] + "을 스스로 채우는 것이에요. " +
+              (hapMonths.length ? "이 기간에는 " + hapMonths.join(", ") + "이 일지와 붙는 달이에요." : "이 기간에는 일지와 붙는 달이 뚜렷하지 않아요.") +
+              (dohwaMonths.length ? " " + dohwaMonths.join(", ") + "은 사람을 만날 자리가 생기는 달이니 약속을 미루지 마세요." : ""),
+            "그리고 하나 더. 이 사주는 " + (st.grade === "신강" ? "스스로 서는 힘이 세서, 상대가 없어도 삶이 무너지지 않아요. 그래서 '있으면 좋은 사람'과 '없으면 안 되는 사람'을 구분해 보세요." : "혼자서 중심을 잡기 어려운 편이라, 사람에게 기대는 만큼 실망도 커요. 기대를 나눠 가질 사람 셋을 먼저 만드세요.")
+          ],
+          cards: [
+            card("💚", "강점", "오래 가는 쪽", "한 사람에게 오래 머무는 결이에요. 화려하진 않아도 깊어져요."),
+            card("⚠️", "조심", "편한 사람과 끌리는 사람", "이 둘이 다르게 느껴지는 건 " + josa(EL_SHORT[el.weakest], "i") + " 얇아서예요. 끌림만 따라가면 같은 자리에서 멈춰요."),
+            card("💡", "해볼 것", "기준 세 줄", "고르는 기준을 세 줄로 적어 보세요. 만남의 자리에서 흔들리지 않는 건 기준뿐이에요.")
+          ],
+          quote: "끌림은 약한 기운이 부르는 소리이고, 오래가는 인연은 일지가 데려오는 사람이에요."
+        };
+      },
+
+      /* ---------- 13. 건강 ---------- */
+      health: function () {
+        var organ = ["간과 눈, 힘줄", "심장과 혈관, 잠", "위와 비장, 소화", "폐와 피부, 호흡", "신장과 허리, 수분"];
+        var strong = el.strongest, weak = el.weakest;
+        var season = seasonOf(p.month.branch);
+        return {
+          summary: "흙이 두텁고 나무가 얇아 — **소화와 허리, 그리고 '쉬는 시간'**이 숙제예요.",
+          paras: [
+            "명리에서 오행은 몸의 리듬과 대응해 읽어요. 이 사주는 " + EL_SHORT[strong] + "이 두터워 " + organ[strong] + " 쪽에 부담이 쌓이기 쉽고, " + josa(EL_SHORT[weak], "i") + " 얇아 " + organ[weak] + " 쪽이 먼저 지쳐요. 이건 진단이 아니라 생활의 경향이에요.",
+            "가장 조심할 때는 " + EL_SHORT[strong] + "이 세운에서 겹치는 달이에요. 그 달에는 잠과 식사 시간을 30분이라도 앞당겨 두면 덜 무너져요.",
+            "몸을 쓰는 방식은 " + (st.grade === "신강" ? "강도를 높이기보다 회복을 먼저 정하는 쪽" : "무리한 강도보다 짧고 자주 하는 쪽") + "이 맞아요. " + EL_SHORT[ys.yongsin] + "의 활동 — " +
+              (ys.yongsin === 0 ? "걷기·스트레칭처럼 몸을 펴는 일" : ys.yongsin === 1 ? "햇빛을 보고 사람을 만나는 일" : ys.yongsin === 2 ? "규칙적인 식사와 같은 시간의 생활" : ys.yongsin === 3 ? "정리하고 버리는 일" : "혼자 조용히 쉬는 시간") + "이 회복을 도와요.",
+            "계절 리듬은 태어난 " + season.s + "의 결을 따르세요. " + (season.e === 1 ? "여름생은 열이 오르는 오후를 피해 아침에 몸을 쓰고," : season.e === 4 ? "겨울생은 해가 짧은 때 컨디션이 처지니 아침 햇빛을 먼저 쬐고," : season.e === 0 ? "봄생은 시작이 많은 대신 마무리에서 지치니 저녁을 비워 두고," : "가을생은 건조해지는 때 호흡과 수분을 먼저 챙기고") + " 잠은 같은 시각에 드세요."
+          ],
+          cards: [
+            card("💚", "강점", "버티는 힘", EL_SHORT[strong] + "이 두터워 쉽게 무너지지 않아요. 대신 신호가 늦게 와요."),
+            card("⚠️", "조심", organ[weak], josa(EL_SHORT[weak], "i") + " 얇아 " + organ[weak] + "이 먼저 지쳐요. 반복되는 신호가 있으면 병원이 먼저예요."),
+            card("💡", "해볼 것", "잠 30분 앞당기기", "사주가 말하는 몸의 숙제는 결국 '회복의 시간을 먼저 정하는 일'이에요.")
+          ],
+          quote: "몸은 여덟 글자의 숙제를 가장 먼저 알려 주는 곳이에요."
+        };
+      },
+
+      /* ---------- 14. 처방 ---------- */
+      chejung: function () {
+        var colorByEl = ["초록·청록", "붉은·주황", "노랑·베이지", "흰색·은색", "검정·남색"];
+        var dirByEl = ["동쪽", "남쪽", "중앙·사방", "서쪽", "북쪽"];
+        var actByEl = ["새로운 것을 배우고 시작하기", "사람을 만나고 드러내기", "규칙을 정하고 지키기", "정리하고 끊어 내기", "혼자 생각하고 쉬기"];
+        var y = ys.yongsin;
+        var firstMark = marks[0];
+        var gisinMonths = months.filter(function (x) { return BRANCH_EL[x.branch] === ys.gisin || STEM_EL[x.stem] === ys.gisin; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        return {
+          summary: "처방은 거창하지 않아요. **" + josa(EL_SHORT[y], "eul") + " 일상에 하나 두는 것** — 색은 " + colorByEl[y] + ", 방향은 " + dirByEl[y] + ", 활동은 " + actByEl[y] + ".",
+          paras: [
+            "개운은 큰 부적이 아니라 작은 반복이에요. 이 사주에 필요한 기운은 " + EL_PLAIN[y] + ", 계절이 요구하는 글자는 " + jh.needKo.join("·") + "예요.",
+            "색은 " + colorByEl[y] + ", 방향은 " + dirByEl[y] + ", 활동은 " + actByEl[y] + " — 눈에 보이는 곳에 하나씩만 두세요. 한꺼번에 다 하려고 하면 오래 못 가요.",
+            "사람으로 보면, " + EL_SHORT[y] + "의 결을 가진 사람 — " + (y === 0 ? "시작을 잘하는" : y === 1 ? "표현이 밝은" : y === 2 ? "약속을 지키는" : y === 3 ? "정리가 빠른" : "생각이 깊은") + " 사람과 함께할 때 결정이 덜 흔들려요.",
+            gisinMonths.length ? "기신 " + josa(EL_SHORT[ys.gisin], "i") + " 겹치는 달은 " + gisinMonths.join(", ") + "이에요. 이 달에는 새 계약·새 인연·큰 지출을 피하고, 이미 한 일을 마무리하는 데 쓰세요." : "기신이 겹치는 달은 두드러지지 않아요. 그래서 지금이 습관을 바꾸기에 가장 조용한 때예요."
+          ],
+          steps: [
+            { n: "1", range: "1~30일", text: actByEl[y] + "를 주 1회, 정해진 요일에 해요. 요일을 정하는 게 절반이에요." },
+            { n: "2", range: "31~60일", text: "그 요일을 지키면서, 지출과 약속을 하나씩 줄여요. 기신인 " + josa(EL_SHORT[ys.gisin], "i") + " 덜 쓰는 거예요." },
+            { n: "3", range: "61~90일", text: "60일 동안 남은 것을 적고, " + (firstMark ? firstMark.y + "년 " + firstMark.m + "월(" + firstMark.mark + ")" : "다음 문턱의 달") + "에 할 결정을 미리 적어 둬요." }
+          ],
+          cards: [
+            card("💚", "오늘부터", actByEl[y], "크게 바꾸지 않아도 돼요. 이번 주에 한 번이면 충분해요."),
+            card("⚠️", "피할 것", EL_SHORT[ys.gisin] + "의 과함", "기신이 과해지는 때에 판단이 흐려져요. 큰 결정은 그 달을 피하세요."),
+            card("💡", "기억할 것", "더하기보다 빼기", "개운은 무엇을 더하는 일보다, 무엇을 줄이는 일에서 먼저 와요.")
+          ],
+          quote: m.advice || "좋은 운은 큰일이 아니라 작은 습관을 통해 들어와요."
+        };
+      },
+
+      /* ---------- 연애 상품: 속마음 ---------- */
+      inner: function () {
+        var out = sc["상관"] ? "상관이 있어 겉으로는 말과 표정이 또렷해요. 사람들은 그대를 '속을 다 보여 주는 사람'으로 기억해요."
+          : (sc["정관"] ? "정관이 있어 겉으로는 단정해요. 사람들은 그대를 '흔들리지 않는 사람'으로 기억해요." : "겉으로 드러나는 힘이 강하지 않아, 처음에는 조용한 사람으로 보여요.");
+        return {
+          summary: "겉으로는 " + (sc["상관"] ? "말과 표정이 또렷한 사람" : sc["정관"] ? "단정하고 흔들리지 않는 사람" : "조용한 사람") + ", 속으로는 계산과 생각이 계속 돌아가는 사람이에요.",
+          paras: [
+            out + " 그런데 안쪽에서는 " + (sc["편인"] ? "편인의 직관" : (sc["정인"] ? "정인의 생각" : "말하지 않는 계산")) + "이 계속 돌아가고 있어요.",
+            "그래서 가까워질수록 온도차가 생겨요. 상대는 이미 충분히 표현했다고 느끼고, 그대는 아직 다 말하지 않았다고 느껴요. 그 간격이 관계의 온도를 조용히 떨어뜨려요.",
+            "이 간격을 줄이는 방법은 표현을 늘리는 게 아니라, 지금 느낀 것을 **한 문장으로 미리 정해 두는 것**이에요. 길게 설명하려 하면 다시 닫혀요.",
+            "상대 유형별로도 달라요. " + (sc["상관"] ? "말이 빠른 상대에게는 한 박자 늦게 답하면 힘이 덜 들어요." : "조용한 상대에게는 먼저 한 문장을 꺼내야 관계가 시작돼요.") + " " + (sc["정관"] ? "규칙을 중시하는 상대에게는 약속을 문서로 남기면 신뢰가 빨리 쌓여요." : "자유로운 상대에게는 간섭 대신 초대를 쓰세요.")
+          ],
+          cards: [
+            card("💚", "강점", "관찰", "상대의 작은 변화를 먼저 알아차려요. 그게 이 사주의 다정함이에요."),
+            card("⚠️", "조심", "말하지 않는 계산", "생각이 길어지면 상대는 '관심이 없다'고 느껴요. 침묵도 하나의 대답이에요."),
+            card("💡", "해볼 것", "한 문장", "오늘 느낀 것을 '나는 지금 ~해요'로 한 문장 적어 보세요. 그걸 그대로 말하면 돼요.")
+          ],
+          quote: "마음은 설명이 아니라 반복으로 전해져요."
+        };
+      },
+
+      /* ---------- 연애 상품: 반복 습관 ---------- */
+      pattern: function () {
+        var hard = months.filter(function (x) { return ["편관", "겁재", "상관"].indexOf(x.sip) >= 0; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        var salNames = (r.sinsal || []).map(function (x) { return x.name; });
+        return {
+          summary: "같은 자리에서 넘어지는 이유는 세 가지 — **" + josa(EL_SHORT[el.strongest], "i") + " 과해질 때, " + josa(EL_SHORT[el.weakest], "i") + " 비었을 때, 그리고 그 둘이 겹치는 달**이에요.",
+          paras: [
+            "첫째, " + EL_SHORT[el.strongest] + "이 과해질 때예요. " + W.EL_TEXT[el.strongest].over + " 이때 관계의 속도가 어긋나요.",
+            "둘째, " + josa(EL_SHORT[el.weakest], "i") + " 비거나 얇을 때예요. " + W.EL_TEXT[el.weakest].lack + " 상대는 이 빈자리를 채워 주는 사람처럼 보이지만, 실제로는 그대가 스스로 채워야 하는 자리예요.",
+            "셋째, " + (sc["겁재"] ? "겁재의 달에 사람과 돈이 함께 흔들려요. 그 달에 한 약속은 다음 달에 부담이 돼요." : "정관·편관이 겹치는 달에 책임이 몰려요. 거절을 미루면 관계가 아니라 일이 무너져요."),
+            salNames.length ? "신살로 보면 " + salNames.join("·") + (hasBatchim(salNames[salNames.length - 1]) ? "이" : "가") + " 반복을 만들어요. 도화가 있으면 사람 문제로, 역마가 있으면 이동 문제로 같은 자리에서 넘어져요." : "두드러진 신살이 없어서, 반복은 사람보다 습관에서 와요.",
+            "이 셋을 미리 알면 같은 자리에서 덜 넘어져요. 넘어지는 것보다 **같은 자리에서 넘어지는 게 오래 아파요.**",
+            hard.length ? "이 셋이 겹치는 달은 " + hard.join(", ") + "이에요. 이 달에는 새 약속을 잡지 말고 이미 한 약속을 지키는 데 쓰세요." : "앞으로 이 셋이 크게 겹치는 달은 없어요. 지금이 습관을 바꾸기에 가장 조용한 때예요."
+          ],
+          cards: [
+            card("💚", "알아두면", "반복은 예측할 수 있어요", "세 가지 조건이 보이면 그 자리를 피할 수 있어요."),
+            card("⚠️", "조심", "빈자리를 채워 주는 사람", "그 사람이 좋은 게 아니라, 그대의 빈자리가 크게 느껴지는 것일 수 있어요."),
+            card("💡", "해볼 것", "한 가지만 다르게", "상황을 바꾸려 하지 말고, 같은 상황에서 한 번만 다르게 반응해 보세요.")
+          ],
+          quote: "습관을 바꾸면 사주가 허락한 범위 안에서 결과가 바뀌어요."
+        };
+      },
+
+      /* ---------- 연애 상품: 재회 ---------- */
+      reunion: function () {
+        var hapMonths = months.filter(function (x) { return x.rel === "합"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        return {
+          summary: "재회는 감정이 아니라 **구조**의 문제예요. 헤어진 이유의 구조가 그대로면 다시 이어져도 같은 곳에서 멈춰요.",
+          paras: [
+            "헤어진 이유가 일지의 충이었다면 같은 자리에서 다시 부딪히고, 표현의 과함이었다면 같은 말이 또 나와요. 그래서 '다시 만나자'보다 '무엇이 달라졌나'가 먼저예요.",
+            "이 사주에서 관계가 흔들리는 지점은 " + (sc["상관"] ? "말이 앞서는 순간" : (sc["편관"] ? "상대를 압박하는 순간" : "감정을 늦게 꺼내는 순간")) + "이에요. 이 한 가지가 달라지지 않으면 다시 이어져도 같은 곳에서 멈춰요.",
+            hapMonths.length ? "연락과 만남이 자연스러워지는 달은 " + hapMonths.join(", ") + "이에요. 이 달에 먼저 연락하기보다, 그때까지 무엇을 바꿨는지 준비해 두세요."
+              : "앞으로 붙는 달이 뚜렷하지 않아요. 내년 상반기까지 준비를 쓰는 편이 좋아요.",
+            "연락하기 전에 셋만 확인하세요. 첫째, 그 사람이 아니라 그 시간이 그리운 건 아닌지. 둘째, 헤어진 이유가 내 쪽에 있었다면 그 한 가지를 실제로 바꿨는지. 셋째, 다시 만났을 때 첫 30분에 무엇을 말할지 정해 두었는지.",
+            "셋 다 '예'라면 그때 연락하세요. 하나라도 아니면, 아직은 준비의 시간이에요."
+          ],
+          cards: [
+            card("💚", "먼저 볼 것", "헤어진 이유의 구조", "감정이 아니라 구조를 보면, 같은 실수를 반복하지 않을 수 있어요."),
+            card("⚠️", "조심", "그리움과 사람의 혼동", "그 사람이 그리운 게 아니라 그때의 내가 그리운 경우가 많아요."),
+            card("💡", "해볼 것", "첫 30분 대본", "다시 만났을 때 첫 30분에 할 말을 세 문장으로 적어 두세요.")
+          ],
+          quote: "다시 만나는 건 운이지만, 다시 이어지는 건 그대가 바뀐 몫이에요."
+        };
+      },
+
+      /* ---------- 궁합 상품: 상대 ---------- */
+      partner: function () {
+        var other = ctx.partner;
+        if (!other) {
+          return {
+            summary: "상대의 명부를 적지 않으셔서, 이 장은 그대의 배우자 자리가 그리는 '상대의 결'로 대신해요.",
+            paras: [
+              "상대의 생년월일시를 적으면 두 사람의 원국을 나란히 놓고 읽을 수 있어요. 지금은 그대의 일지만으로 '어떤 결의 사람과 오래 사는지'를 읽어요.",
+              (m.love || ""),
+              "배우자 자리는 " + KO_BRANCH[p.day.branch] + "(" + EL_SHORT[BRANCH_EL[p.day.branch]] + ") — " + EL_SHORT[BRANCH_EL[p.day.branch]] + "의 기운을 삶의 방식으로 삼는 사람에게서 안정을 느껴요."
+            ],
+            cards: [
+              card("💚", "편한 사람", EL_SHORT[BRANCH_EL[p.day.branch]] + "의 결", "약속과 현실을 챙기는 사람, 또는 밝게 표현하는 사람이에요."),
+              card("⚠️", "끌리는 사람", EL_SHORT[el.weakest] + "의 결", "없는 기운을 가진 사람에게 끌리지만, 그 끌림이 오래가려면 내가 그 기운을 채워야 해요."),
+              card("💡", "해볼 것", "상대 명부 적기", "상대의 생년월일시를 적으면 두 사람의 일간·일지 관계까지 볼 수 있어요.")
+            ],
+            quote: "상대를 고르는 기준은 사주가 아니라 그대가 정해요."
+          };
+        }
+        var om = masterOf(other), cm = ctx.compat || compat(r, other);
+        var ops = other.pillars, oel = other.elements;
+        return {
+          summary: "상대의 일간은 " + STEM[ops.day.stem] + "(" + KO_STEM[ops.day.stem] + ") — '" + om.title + "'. 두 사람의 일간은 " + cm.dayRelKo + "이에요.",
+          paras: [
+            "상대의 일간은 " + STEM[ops.day.stem] + "(" + KO_STEM[ops.day.stem] + "), " + EL_SHORT[STEM_EL[ops.day.stem]] + "의 기운을 가진 '" + om.title + "'이에요. " + om.desc,
+            "상대의 원국은 " + ieyo(ganji(ops.year.stem, ops.year.branch) + "년 " + ganji(ops.month.stem, ops.month.branch) + "월 " + ganji(ops.day.stem, ops.day.branch) + "일" + (ops.hour ? " " + ganji(ops.hour.stem, ops.hour.branch) + "시" : "")) + ". 오행은 " + oel.counts.join("/") + "로, " + josa(EL_SHORT[oel.strongest], "i") + " 강하고 " + josa(EL_SHORT[oel.weakest], "i") + " 얇아요.",
+            "두 사람의 일간은 " + cm.dayRelKo + "(" + cm.dayRel + ")이에요. " + (cm.dayRel === "상생" ? "한쪽이 다른 쪽을 살리는 결이라 함께 있을 때 에너지가 덜 소모돼요." : (cm.dayRel === "상극" ? "서로를 누르는 결이라, 가까울수록 말의 속도와 방식을 맞추는 연습이 필요해요." : "같은 기운이라 이해는 빠르지만, 같은 약점이 함께 커질 수 있어요.")),
+            cm.fill.length ? "상대는 그대에게 없는 " + cm.fill.join("·") + " 기운을 갖고 있어요. 이 기운이 빈자리를 채워 주는 사람이에요." : "상대가 그대의 빈 기운을 직접 채우지는 않아요. 그 자리는 두 사람이 함께 만드는 생활로 채워야 해요.",
+            "일지끼리는 " + cm.brKo + ". " + (cm.brRel === "합" ? "생활의 리듬이 자연스럽게 맞는 편이에요." : (cm.brRel === "충" ? "생활 습관에서 부딪히기 쉬워요. 규칙을 정해 두면 충이 오히려 긴장을 만드는 힘이 돼요." : "생활의 결이 크게 부딪히지도, 크게 겹치지도 않아요.")),
+            "상대의 성격은 " + (om.strength || "") + " 그림자로는 " + (om.shadow || "")
+          ],
+          cards: [
+            card("💚", "맞는 지점", cm.dayRelKo, cm.dayRel === "상생" ? "한쪽이 다른 쪽을 살리는 결이라 함께 있을 때 덜 지쳐요."
+              : cm.dayRel === "상극" ? "서로를 누르는 결이지만, 긴장이 있어 서로를 자극하는 힘도 커요. 말의 속도를 맞추면 오래가요."
+                : "같은 기운이라 통하는 게 빨라요. 대신 같은 약점이 함께 커질 수 있어요."),
+            card("⚠️", "조율할 지점", cm.brKo, cm.brRel === "충" ? "생활 습관에서 부딪혀요. 규칙을 정해 두세요." : "생활의 결이 다르면 작은 규칙이 필요해요."),
+            card("💡", "해볼 것", "생활 규칙 세 줄", "돈·시간·가족, 이 셋에 대한 규칙을 함께 적어 두면 부딪힘이 줄어요.")
+          ],
+          quote: "궁합은 맞는 사람을 찾는 일이 아니라, 맞춰 가는 사람을 알아보는 일이에요."
+        };
+      },
+
+      /* ---------- 재물 상품: 시기 ---------- */
+      timing: function () {
+        var chung = months.filter(function (x) { return x.rel === "충"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        var hap = months.filter(function (x) { return x.rel === "합"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        var gwan = months.filter(function (x) { return x.sip === "정관" || x.sip === "편관"; }).slice(0, 3).map(function (x) { return x.y + "년 " + x.m + "월"; });
+        var yeokma = (r.sinsal || []).some(function (s) { return s.name === "역마"; });
+        return {
+          summary: "옮기는 문은 **" + (chung.length ? chung[0] : "대운 전환기") + "** — 그 달에 맞추면 흐름이 덜 꺾여요.",
+          paras: [
+            "이동은 대운·세운·달이 겹치는 지점에서 정해져요. 이 사주는 " + (yeokma ? "역마가 있어 이동 자체가 길한 쪽이에요. 옮기는 일이 리듬을 맞춰 줘요." : "역마가 두드러지지 않아, 옮길 때 준비가 더 필요해요."),
+            "옮기는 창 — " + (chung.length ? chung.join(", ") + "이에요. 이 달은 자리가 바뀌는 달이라 이직·이사·계약을 여기에 맞추면 흐름이 덜 꺾여요. 다만 말이 세지는 달이라 협상은 서류로 남기세요." : "뚜렷한 충의 달이 없어요. 다음 대운 전환기를 기준으로 잡는 편이 좋아요."),
+            "사람과 인연의 달 — " + (hap.length ? hap.join(", ") : "두드러지지 않아요") + ". 시험·면접·공식 절차는 " + (gwan.length ? gwan.join(", ") : "관성이 두터운 달") + "이 유리해요.",
+            "머무는 달 — 편관이 겹치고 지출이 커지는 달이에요. 이 달에 계약을 서두르면 조건을 놓쳐요. 결정은 다음 달로 미루세요.",
+            "실제로 옮길 때의 순서예요. ① 3개월 전 — 정리할 것과 넘길 것을 문서로 만들어요. ② 2개월 전 — 새 자리의 사람을 한 번 만나요(면접이 아니라 대화). ③ 1개월 전 — 돈 계산을 끝내요(이사비·보증금·생활비). 이 셋이 끝나지 않은 채 달만 맞추면 좋은 달도 손해가 돼요."
+          ],
+          cards: [
+            card("💚", "옮기는 창", chung.length ? chung[0] : "대운 전환기", "자리가 바뀌는 달이에요. 계약·이사·이직을 여기에 맞추세요."),
+            card("⚠️", "머무는 달", gwan.length ? gwan[0] : "관성이 겹치는 달", "계약을 서두르면 조건을 놓쳐요. 결정은 다음 달로."),
+            card("💡", "해볼 것", "3개월 준비", "정리 → 만남 → 돈 계산. 이 순서만 지키면 좋은 달이 진짜 기회가 돼요.")
+          ],
+          quote: "좋은 달을 고르는 게 아니라, 손해가 적은 달을 고르는 거예요."
+        };
+      }
+    };
+
+    product.chapters.forEach(function (c, i) {
+      var fn = R[c.r];
+      if (!fn) return;
+      var b = polishChapter(fn.call(null) || {});
+      var tag = String(c.t || "");
+      out.push({
+        n: i + 1, role: c.r, r: c.r,
+        title: PLAIN_TITLE[c.r] || plainTag(tag) || tag,
+        tag: (tag.split("·")[0].trim() + " · " + (SHORT_TAG[c.r] || "")).replace(/ · $/, ""),
+        titleHan: tag.split("·")[0].trim(),
+        lead: b.summary || "",
+        summary: b.summary || "",
+        paras: (b.paras || []).filter(Boolean),
+        cards: (b.cards || []).filter(Boolean),
+        list: b.list || null,
+        steps: b.steps || null,
+        months: b.months || null,
+        daeunList: b.daeunList || null,
+        quote: b.quote || "",
+        table: b.table || ""
+      });
+    });
+    return out;
+  }
+
   window.BYDR = {
-    enhance: enhance, buildChapters: buildChapters, compat: compat,
+    enhance: enhance, buildChapters: buildChapters, compat: compat, masterOf: masterOf,
     jijanggan: jijanggan, unsung: unsung, sinsalAll: sinsalAll,
     strength: strength, johu: johu, climateOf: climateOf, analyze: analyze,
-    monthRows: monthRows, daeunRows: daeunRows, masterOf: masterOf, relOf: relOf,
+    monthRows: monthRows, daeunRows: daeunRows, relOf: relOf,
     monthPillarAt: monthPillarAt, presenceOf: presenceOf,
     UNSUNG: UNSUNG, UNSUNG_M: UNSUNG_M, UNSUNG_DEEP: UNSUNG_DEEP, SIPSUNG_TONE: SIPSUNG_TONE,
-    WORK_BY_SIP: WORK_BY_SIP, SIPSUNG_DEEP: SIPSUNG_DEEP, JOHU_TABLE: JOHU_TABLE
+    WORK_BY_SIP: WORK_BY_SIP, SIPSUNG_DEEP: SIPSUNG_DEEP, JOHU_TABLE: JOHU_TABLE,
+    PLAIN_TITLE: PLAIN_TITLE, SIPSUNG_PLAIN: SIPSUNG_PLAIN, EL_SHORT: EL_SHORT
   };
 })();
