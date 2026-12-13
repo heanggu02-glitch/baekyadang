@@ -596,7 +596,7 @@ table.data td .tm{font-size:10px;color:var(--muted)}
 .lock-row:first-of-type{border-top:0}
 .lock-row .ln{flex:0 0 auto;font-family:var(--serif);font-size:10px;color:var(--gold);opacity:.8;width:38px;padding-top:1px}
 .lock-row .lt{flex:1;min-width:0}
-.lock-row .lt b{display:block;font-size:12px;color:#e2ddd0;line-height:1.45}
+.lock-row .lt > b{display:block;font-size:12px;color:#e2ddd0;line-height:1.45}
 .lock-row .lt span{display:block;font-size:10.5px;color:var(--muted-2);margin-top:2px;line-height:1.5;filter:blur(0)}
 .lock-row i{flex:0 0 auto;font-size:11px;color:var(--muted-2);font-style:normal;padding-top:1px}
 
@@ -691,7 +691,8 @@ a.cta{text-decoration:none}
 .sheet-list button{display:flex;gap:9px;align-items:center;padding:9px 10px;border-radius:9px;border:1px solid var(--line-soft);background:rgba(255,255,255,.02);text-align:left;font-size:11.5px}
 .sheet-list button .n{font-family:var(--serif);font-size:10px;color:var(--gold);width:28px;flex:0 0 auto}
 .sheet-list button .l{flex:1;min-width:0}
-.sheet-list button .l b{display:block;font-weight:500}
+.sheet-list button .l > b{display:block;font-weight:500}
+.sheet-list button .l span b{display:inline;font-size:inherit;color:#f0e2c2}
 .sheet-list button .l span{display:block;font-size:9.5px;color:var(--muted-2)}
 .sheet-list button .free{font-size:8.5px;color:#5a4413;background:#d9b678;border-radius:3px;padding:0 4px}
 .toast{
@@ -986,5 +987,5 @@ table.data.months td.tm{white-space:normal;font-size:10px;line-height:1.4}
 }
 /* 잠긴 장 미리보기는 두 줄까지만 */
 .lock-row .lt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.lock-row .lt span b{color:#f0e2c2;font-weight:600}
+.lock-row .lt span b{display:inline;font-size:inherit;color:#f0e2c2;font-weight:600}
 .rq .rq-link{display:block;margin-top:6px;font-size:10.5px;color:var(--muted-2)}

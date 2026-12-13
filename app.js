@@ -1410,7 +1410,7 @@
       '<div class="sheet-list">' + (state.chapters || []).map(function (ch, i) {
         var free = i < 3 || unlocked;
         return '<button data-jump="ch-' + ch.n + '"><span class="n">' + ch.n + '</span><span class="l"><b>' + ESC(ch.title) + '</b>' +
-          '<span>' + ESC(ch.lead) + '</span></span>' + (free ? (i < 3 ? '<span class="free">무료</span>' : '') : '<span style="font-size:10px;color:var(--muted-2)">🔒</span>') + '</button>';
+          '<span>' + md(ch.summary || ch.lead) + '</span></span>' + (free ? (i < 3 ? '<span class="free">무료</span>' : '') : '<span style="font-size:10px;color:var(--muted-2)">🔒</span>') + '</button>';
       }).join("") + '</div><button class="cta ghost-cta" data-close>닫기</button>');
     $$("[data-jump]").forEach(function (b) {
       b.addEventListener("click", function () {
