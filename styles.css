@@ -787,3 +787,5 @@ table.data.months th:nth-child(4){width:46px}
 table.data.months th:nth-child(5){width:60px}
 table.data.months td,table.data.months th{padding:7px 4px;white-space:nowrap}
 table.data.months td.tm{white-space:normal;font-size:10px;line-height:1.4}
+.copy-hint{font-size:9.5px;color:var(--muted-2);text-align:center;margin-top:6px;line-height:1.5}
+.order-pre{-webkit-user-select:text;user-select:text}

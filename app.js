@@ -1152,21 +1152,34 @@
     return L.join("\n");
   }
 
-  function copyText(text, okMsg) {
-    var done = function () { toast(okMsg || "복사했네. 오픈채팅에 붙여 넣게."); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-    } else { fallbackCopy(text); done(); }
-  }
-  function fallbackCopy(text) {
-    try {
-      var ta = document.createElement("textarea");
-      ta.value = text; ta.setAttribute("readonly", "");
-      ta.style.position = "fixed"; ta.style.left = "-9999px";
-      document.body.appendChild(ta); ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-    } catch (e) {}
+  /* 복사: 웹은 clipboard API, 앱 화면은 execCommand, 둘 다 막히면 화면에서 직접 선택 */
+  function copyText(text, okMsg, srcEl) {
+    var said = false;
+    var done = function (msg) { if (said) return; said = true; toast(msg || okMsg || "복사했네. 오픈채팅에 붙여 넣게."); };
+    var legacy = function () {
+      var ok = false;
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.left = "-9999px"; ta.style.top = "0";
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e) { ok = false; }
+      if (ok) return done();
+      if (srcEl) {
+        try {
+          var r = document.createRange(); r.selectNodeContents(srcEl);
+          var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+          srcEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        } catch (e) {}
+        done("복사가 막혔네. 주문서를 길게 눌러 전체 선택 후 복사하게.");
+      } else done("복사가 막혔네. 화면의 글자를 길게 눌러 복사하게.");
+    };
+    if (CFG.useClipboard !== false && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(); }, legacy);
+      setTimeout(function () { if (!said) legacy(); }, 900);
+    } else { legacy(); }
   }
 
   function openOrder() {
@@ -1200,6 +1213,7 @@
           '<span>주문서를 보내면 계좌와 입금 안내를 드립니다 · ' + won(opt0.price) + '</span></div></div>') +
 
       '<pre class="order-pre" id="order-pre">' + ESC(orderText(opt0)) + '</pre>' +
+      '<p class="copy-hint">복사 버튼이 막히면 위 주문서를 길게 눌러 전체 선택 → 복사하면 됩니다.</p>' +
 
       '<button class="cta" id="btn-copy-order">주문서 한 번에 복사하기</button>' +
       (openchat ? '<a class="cta ghost-cta" id="btn-openchat" href="' + ESC(openchat) + '" target="_blank" rel="noopener">오픈채팅 열기</a>' : '') +
@@ -1219,12 +1233,12 @@
     });
     var cpAcc = $("#copy-account");
     if (cpAcc) cpAcc.addEventListener("click", function () {
-      copyText(bank.bank + " " + bank.account + " (예금주 " + bank.holder + ")", "계좌번호를 복사했네.");
+      copyText(bank.bank + " " + bank.account + " (예금주 " + bank.holder + ")", "계좌번호를 복사했네.", document.querySelector(".bankbox .bb"));
     });
     $("#btn-copy-order").addEventListener("click", function () {
       var o = state._opts.filter(function (x) { return x.id === state.payOpt; })[0];
       var text = orderText(o);
-      copyText(text, "주문서를 복사했네. 오픈채팅에 붙여 넣게.");
+      copyText(text, "주문서를 복사했네. 오픈채팅에 붙여 넣게.", $("#order-pre"));
       var orders = store.get(K_ORDER, []);
       if (!Array.isArray(orders)) orders = [];
       orders.unshift({ at: Date.now(), product: state.product, opt: o.id, price: o.price, text: text });
