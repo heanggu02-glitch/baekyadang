@@ -791,7 +791,13 @@
   function p2(pl) { return pl ? WHD.STEM[pl.stem] + WHD.BRANCH[pl.branch] : null; }
 
   function unlockedMap() { var u = store.get(K_UNLOCK, {}); return (u && typeof u === "object") ? u : {}; }
-  function isUnlocked(id) { return !!unlockedMap()[id]; }
+  function isUnlocked(id) {
+    if (location.search.indexOf("guest=1") >= 0) return false;
+    var entry = unlockedMap()[id];
+    if (!entry) return false;
+    if (CFG.preview === false && entry.via === "preview") return false;
+    return true;
+  }
 
   /* ================= 결과 ================= */
   var EL_CLASS = ["mok", "hwa", "to", "geum", "su"];
@@ -1381,7 +1387,8 @@
       orders.unshift({ at: Date.now(), product: state.product, opt: o.id, price: o.price, text: text });
       store.set(K_ORDER, orders.slice(0, 20));
     });
-    $("#btn-preview").addEventListener("click", function () { unlockPreview(); });
+    var pv = $("#btn-preview");
+    if (pv) pv.addEventListener("click", function () { unlockPreview(); });
     $("#btn-cancel").addEventListener("click", closeSheet);
   }
 
