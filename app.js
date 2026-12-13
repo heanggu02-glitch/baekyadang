@@ -1875,7 +1875,7 @@
       if (!opts || !opts.silent) toast("열람 코드가 확인되어 전체를 열었습니다.");
       setTimeout(function () {
         var t = document.querySelector(".unlocked-head") || document.getElementById("ch-2");
-        if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 250);
       return { ok: true, restored: true };
     });
