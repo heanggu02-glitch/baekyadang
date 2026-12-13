@@ -19,6 +19,11 @@
     get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
+  if (location.search.indexOf("guest=1") >= 0) {
+    try {
+      [K_INPUT, K_UNLOCK, K_HISTORY].forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+  }
 
   var state = {
     product: "classic", cat: "all", reading: null, partner: null,
