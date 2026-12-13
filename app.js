@@ -407,7 +407,7 @@
         p.persona === "baekwol" ? "혼인은 자리와 때가 함께 움직일 때 이루어집니다." :
         "계산을 숨기지 않겠네. 숫자부터 보게.") + '”</div>' +
       '<div class="policy-box" style="margin-bottom:6px"><b>결제 안내</b><p>' + (payCfg().mode === "kmong"
-        ? "크몽에서 카드·간편결제로 결제하신 뒤 받은 열람 코드를 넣으면 바로 전체가 열립니다. 오픈채팅 + 계좌이체 주문도 함께 받습니다."
+        ? "크몽에서 카드·간편결제로 결제하신 뒤, 메시지로 받은 열람 코드를 넣으면 이 화면에서 바로 14장 전체가 열립니다."
         : payCfg().mode === "manual"
         ? "오픈채팅 + 계좌이체로 받는 선오픈입니다. 주문서를 복사해 오픈채팅에 붙여 넣고 입금하시면, 입금 확인 후 " + (((window.BYD_CONFIG || {}).replyHours) || "24") + "시간 내에 리포트를 보내 드립니다."
         : "카드·간편결제로 결제하시면 이 자리에서 바로 전체가 열립니다. 오픈채팅 + 계좌이체 주문도 함께 받습니다.") + '</p></div>';
@@ -1953,7 +1953,7 @@
           ESC(p.name) + ' ' + p.chapters.length + '장 전체가 열립니다.</p>' +
       '</div>' +
 
-      '<button class="cta ghost-cta" id="btn-manual">계좌이체로 주문서 받기</button>' +
+      (cfgBank() ? '<button class="cta ghost-cta" id="btn-manual">계좌이체로 주문서 받기</button>' : '') +
       '<div class="fine">열람을 시작하면 청약철회가 제한됩니다 · 문의 ' + ESC(CFG.CONTACT || "") + '</div>' +
       '<button class="cancel" id="btn-cancel">닫기</button>');
 
@@ -1977,7 +1977,7 @@
     $("#unlock-code").addEventListener("input", function () {
       var err = $("#code-err"); if (err) { err.textContent = ""; err.classList.remove("on"); }
     });
-    $("#btn-manual").addEventListener("click", openManualOrder);
+    var mb = $("#btn-manual"); if (mb) mb.addEventListener("click", openManualOrder);
     $("#btn-cancel").addEventListener("click", closeSheet);
   }
 

@@ -48,8 +48,16 @@ window.BYD_CONFIG = {
      ============================================================ */
   paymentMode: "kmong",
   kmongUrl: "https://kmong.com/gig/914299",
-  unlockCodes: ["BYD2027", "BAEK100"],
-  unlockCodeHashes: [],
+  /* 2026-12-13: 열람 코드를 평문 대신 SHA-256 해시로 둡니다(소스 열람으로 무단 열람되는 것을 막기 위함).
+     · BYD2027  → 36ba6dc676c4e065c2ccc1551e7943842319e78375814af073542d09d7046af9
+     · BAEK100  → f7959ff6d58ff8dcd62307d00aa7364eaa9aa23001e234af3a65fc5784089150
+     새 코드를 추가할 때: 정규화(대문자, 공백·하이픈·밑줄 제거)한 값의 sha256을 넣습니다.
+       printf 'NEWCODE' | sha256sum        (또는 python3 -c "import hashlib;print(hashlib.sha256(b'NEWCODE').hexdigest())") */
+  unlockCodes: [],
+  unlockCodeHashes: [
+    "36ba6dc676c4e065c2ccc1551e7943842319e78375814af073542d09d7046af9",
+    "f7959ff6d58ff8dcd62307d00aa7364eaa9aa23001e234af3a65fc5784089150"
+  ],
   tossClientKey: "test_ck_D4yKeq5bgrplRRJjKGArGX0lzW6Y",
   verifyEndpoint: ""
 };
