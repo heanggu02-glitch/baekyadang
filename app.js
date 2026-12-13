@@ -917,6 +917,12 @@
       '<button class="pb-x" type="button" aria-label="닫기">×</button>';
     el.hidden = false;
     setBannerSpace();
+    if (window.requestAnimationFrame) requestAnimationFrame(setBannerSpace);
+    setTimeout(setBannerSpace, 260);
+    if (window.ResizeObserver && !el.__ro) {
+      el.__ro = new ResizeObserver(function () { setBannerSpace(); });
+      el.__ro.observe(el);
+    }
     var x = el.querySelector(".pb-x");
     if (x) x.addEventListener("click", function () {
       el.hidden = true; el.classList.remove("on");
@@ -2179,6 +2185,7 @@
     }
   }
   startDepositWatch();
+  window.addEventListener("resize", setBannerSpace);
 
   // 큐에이/디버그용
   window.__BYD = {

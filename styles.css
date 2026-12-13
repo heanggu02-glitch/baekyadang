@@ -1042,7 +1042,7 @@ table.data.months td.tm{white-space:normal;font-size:10px;line-height:1.4}
 
 /* 배너 높이만큼 상단 바를 내려 겹치지 않게 */
 body{padding-top:var(--pb-h,0px)}
-.reading-bar,.subbar,.topbar{top:var(--pb-h,0px)}
+.readtop,.subbar,.topbar{top:var(--pb-h,0px)}
 @media (max-width:520px){ .pay-banner{border-radius:0 0 14px 14px} }
 
 /* ---------- 크몽 + 열람 코드 ---------- */
