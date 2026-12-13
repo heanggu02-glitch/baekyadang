@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060814">
+<title>백야당 · 백야의 사주 — 만세력으로 읽는 여덟 글자</title>
+<meta name="description" content="해가 지지 않는 밤, 그대의 여덟 글자를 읽습니다. 만세력으로 계산하고 웹툰으로 풀어내는 사주 리포트. 정통 사주·연애·재물·신년 대운·궁합.">
+<meta property="og:title" content="白夜堂 · 백야의 사주">
+<meta property="og:description" content="만세력으로 계산하고, 웹툰으로 풀어 드립니다. 첫 세 장은 값 없이.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/portrait.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-view="home">
+<div class="app">
+  <div class="sky" id="sky" aria-hidden="true"></div>
+
+  <!-- ================= 매장(랜딩) ================= -->
+  <div id="v-home" class="view">
+    <div class="topbar">
+      <div class="brand">
+        <div class="seal">白</div>
+        <div class="brand-name">白夜堂<small>BAEKYADANG</small></div>
+      </div>
+      <div class="top-actions">
+        <button class="ghost" id="btn-history" hidden>지난 사주</button>
+        <button class="ghost" id="btn-guide">이용 안내</button>
+      </div>
+    </div>
+
+    <div class="ticker" id="ticker" role="status">
+      <b>今夜</b><span class="tk" id="ticker-text"></span>
+    </div>
+
+    <section class="hero">
+      <div class="hero-img">
+        <div class="hero-media" id="hero-media">
+          <div class="kb">
+            <video class="hero-video" id="hero-video" autoplay muted loop playsinline preload="auto" poster="assets/portrait.webp" aria-label="해가 지지 않는 백야당의 도령 연서">
+              <source src="assets/hero.mp4" type="video/mp4">
+            </video>
+            <img class="hero-fallback" src="assets/portrait.webp" alt="해가 지지 않는 백야당의 도령 연서" width="864" height="1152">
+          </div>
+          <div class="hero-glow" aria-hidden="true"></div>
+          <div class="hero-mist" aria-hidden="true"></div>
+        </div>
+        <div class="hero-fx" aria-hidden="true"><canvas id="hero-canvas"></canvas></div>
+        <div class="hero-copy">
+          <div class="eyebrow">白夜堂 · 백야의 사주</div>
+          <h1>해가 지지 않는 밤,<br><em>그대의 여덟 글자</em>를 읽습니다</h1>
+          <p class="hero-sub">만세력으로 계산하고, 웹툰으로 풀어 드립니다. 첫 세 장은 값 없이.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="bubble-wrap">
+      <div class="bubble">
+        <span class="who">백야당 도령 · 연서</span>
+        …어서 오시게. 오늘 밤은 해가 지지 않아, 그대의 여덟 글자가 더 또렷이 보이는군.
+        여덟 비책 중 하나를 골라, 명부를 적어 주게.
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">오늘의 당 소식<small>NOTICE</small></div>
+        <div class="section-count">十二月</div>
+      </div>
+      <div class="notice-list" id="notice-list"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">요즘 가장 많이 읽는 비책<small>BEST</small></div>
+        <div class="section-count">당이 고른 셋</div>
+      </div>
+      <div class="rail" id="best-rail" role="group" aria-label="베스트 비책"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">당의 비책<small>EIGHT READINGS</small></div>
+        <div class="section-count" id="grid-count">여덟 권</div>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="분류"></div>
+      <div class="grid" id="product-grid"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div class="section-title">묶어 읽기<small>BUNDLE</small></div>
+        <div class="section-count">두 권부터 값을 덜어</div>
+      </div>
+      <div class="bundles" id="bundles"></div>
+    </section>
+
+    <div class="trust">
+      <div><b>1,360</b>검증한 사주 케이스</div>
+      <div><b>3초</b>계산 시간</div>
+      <div><b>無</b>회원가입 없음</div>
+    </div>
+
+    <div class="policy-strip">
+      <button data-policy="refund">환불·청약철회 규정 <span>보기 ›</span></button>
+      <button data-policy="privacy">개인정보 처리 <span>보기 ›</span></button>
+      <button data-policy="notice">AI·재미 목적 고지 <span>보기 ›</span></button>
+    </div>
+
+    <div class="foot">
+      <b>白夜堂</b> — 선오픈 중입니다. 주문은 오픈채팅 + 계좌이체로 받고, 입금 확인 후 24시간 내에 리포트를 보내 드립니다.<br>
+      만세력 계산: 절기표(1899–2101, KST) · 음력(1900–2099) · 야자시 기준. 대운은 3일=1년·세는나이 기준이며 유파에 따라 1년 차이가 날 수 있습니다.
+      <span class="proto">선오픈 · 계좌이체</span>
+      <div id="biz-info" style="margin-top:10px;font-size:9.5px;line-height:1.8;color:#6d7290"></div>
+    </div>
+  </div>
+
+  <!-- ================= 상품 상세 ================= -->
+  <div id="v-detail" class="view">
+    <div class="subbar">
+      <button class="back" id="detail-back" aria-label="당으로 돌아가기">←</button>
+      <div class="t"><span id="detail-title">비책</span><small>白夜堂 · 目錄</small></div>
+      <button class="mini" id="detail-other">다른 비책</button>
+    </div>
+    <div id="detail-body"></div>
+    <div class="buybar" id="buybar">
+      <div class="bp"><b id="buy-price">₩0</b><s id="buy-orig"></s></div>
+      <button class="cta" id="buy-cta">명부 적고 첫 3장 열기</button>
+    </div>
+  </div>
+
+  <!-- ================= 명부(입력) ================= -->
+  <div id="v-form" class="view">
+    <div class="subbar">
+      <button class="back" id="form-back" aria-label="돌아가기">←</button>
+      <div class="t">명부 적기<small>BIRTH RECORD</small></div>
+      <button class="mini" id="form-change">비책 바꾸기</button>
+    </div>
+    <div id="form-body"></div>
+  </div>
+
+  <!-- ================= 결과 ================= -->
+  <div id="v-result" class="view">
+    <div class="reading-bar">
+      <button class="back" id="btn-back" aria-label="당으로 돌아가기">←</button>
+      <div class="t">그대의 여덟 글자<small id="rb-sub">白夜堂 READING</small></div>
+      <button class="idx" id="btn-toc">목차</button>
+    </div>
+    <div class="progress"><i id="progress-i"></i></div>
+    <div id="result-body"></div>
+  </div>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="grab"></div>
+  <div id="sheet-content"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="reading.js"></script>
+<script src="catalog.js"></script>
+<script src="app.js"></script>
+<script>
+/* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
+(function () {
+  var v = document.getElementById("hero-video");
+  if (!v) return;
+  function fallback() { document.body.classList.add("no-video"); }
+  v.addEventListener("error", fallback);
+  var s = v.querySelector("source");
+  if (s) s.addEventListener("error", fallback);
+  var p = v.play && v.play();
+  if (p && p.catch) p.catch(function () {});
+  setTimeout(function () {
+    if (v.readyState === 0) fallback();
+  }, 4000);
+})();
+/* 사업자 정보 — config.js 에서 채우면 그대로 표시됩니다 */
+(function () {
+  var c = window.BYD_CONFIG || {}, b = c.BIZ || {};
+  var el = document.getElementById("biz-info");
+  if (!el) return;
+  var rows = [];
+  if (b.name) rows.push("상호 " + b.name + (b.ceo ? " · 대표 " + b.ceo : ""));
+  if (b.address) rows.push(b.address);
+  if (b.regNo) rows.push("사업자등록번호 " + b.regNo + (b.mailOrder ? " · 통신판매업 " + b.mailOrder : ""));
+  if (b.contact) rows.push("고객센터 " + b.contact);
+  if (!rows.length) { el.style.display = "none"; return; }
+  el.innerHTML = rows.join("<br>");
+})();
+</script>
+</body>
+</html>
