@@ -48,7 +48,8 @@
       classic: "assets/portrait.webp", love: "assets/panel-fate.webp",
       wealth: "assets/panel-scroll.webp", dawn: "assets/panel-elements.webp",
       match: "assets/panel-fate.webp", marriage: "assets/panel-scroll.webp",
-      timing: "assets/panel-elements.webp", lifetime: "assets/portrait.webp"
+      timing: "assets/panel-elements.webp", lifetime: "assets/portrait.webp",
+      "dawn-mini": "assets/panel-elements.webp", "love-mini": "assets/panel-fate.webp"
     };
     return map[id] || "assets/portrait.webp";
   }
@@ -262,16 +263,15 @@
   }
 
   function priceLine(p, cls) {
-    return '<div class="' + (cls || "price") + '"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s><i>' +
-      pct(p.price, p.orig) + '% 할인</i></div>';
+    return '<div class="' + (cls || "price") + '"><b>' + won(p.price) + '</b></div>';
   }
 
   function renderBest() {
-    var ids = ["classic", "wealth", "love"];
+    var ids = ["dawn-mini", "love-mini", "classic"];
     $("#best-rail").innerHTML = ids.map(function (id, i) {
       var p = prod(id), ps = personaOf(p);
       return '<button class="card best reveal" data-open="' + p.id + '" style="--dl:' + (i * 70) + 'ms">' +
-        '<span class="rank">' + ["壹", "貳", "參"][i] + ' 位</span>' +
+        '<span class="rank">' + ESC(p.badge || "비책") + '</span>' +
         '<div class="thumb"><img src="' + productImage(p.id) + '" alt="' + ESC(p.name) + '"></div>' +
         '<h3>' + ESC(p.name) + '</h3>' +
         '<p class="sub">' + ESC(p.sub) + '</p>' +
@@ -305,8 +305,7 @@
         (p.badge ? '<span class="badge">' + ESC(p.badge) + '</span>' : '') + '</div>' +
         '<div class="pb"><h3>' + ESC(p.name) + '</h3>' +
         '<p class="ps">' + ESC(p.sub) + '</p>' +
-        '<div class="pp"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s><i>-'
-        + pct(p.price, p.orig) + '%</i></div>' +
+        '<div class="pp"><b>' + won(p.price) + '</b></div>' +
         '<div class="pm">' + ESC(personaOf(p).name) + ' · ' + p.chapters.length + '장</div>' +
         '</div></button>';
     }).join("");
@@ -321,7 +320,7 @@
       return '<button class="bundle" data-bundle="' + b.id + '">' +
         '<span class="bi">' + (b.items.length >= 8 ? "八" : b.items.length) + '</span>' +
         '<div class="bt"><b>' + ESC(b.name) + '</b><span>' + ESC(b.note) + ' · ' + ESC(b.badge) + '</span></div>' +
-        '<div class="bp"><b>' + won(b.price) + '</b><s>' + won(b.orig) + '</s><em>' + pct(b.price, b.orig) + '% 할인</em></div>' +
+        '<div class="bp"><b>' + won(b.price) + '</b></div>' +
         '</button>';
     }).join("");
     $$("[data-bundle]").forEach(function (b) {
@@ -361,8 +360,7 @@
         '<div class="cap"><div class="han">第' + p.num + '篇 · ' + ps.name + '</div>' +
         '<h1>' + ESC(p.name) + '</h1><div class="who">' + ESC(ps.role) + ' · ' + ESC(p.volume) + '</div></div></div>' +
       '<div class="d-body">' +
-        '<div class="d-price"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s>' +
-          '<span class="off">' + pct(p.price, p.orig) + '% 할인</span><em>' + won(p.orig - p.price) + ' 절약</em></div>' +
+        '<div class="d-price"><b>' + won(p.price) + '</b></div>' +
         '<div class="d-promise">' + ESC(p.promise) + '</div>' +
         '<div class="d-meta"><span><b>구성</b> ' + ESC(p.volume) + '</span>' +
           '<span><b>무료</b> 첫 1장</span><span><b>화자</b> ' + ESC(ps.name) + '</span></div>' +
@@ -375,7 +373,6 @@
         '<div class="tabpane" data-pane="faq">' + paneFaq(p) + '</div>' +
       '</div>';
     $("#buy-price").textContent = won(p.price);
-    $("#buy-orig").textContent = won(p.orig);
     $("#buy-cta").textContent = "명부 적고 첫 1장 열기";
     switchTab(state.detailTab);
     $$("[data-tab]").forEach(function (b) {
@@ -407,7 +404,7 @@
         p.persona === "baekwol" ? "혼인은 자리와 때가 함께 움직일 때 이루어집니다." :
         "계산을 숨기지 않겠네. 숫자부터 보게.") + '”</div>' +
       '<div class="policy-box" style="margin-bottom:6px"><b>결제 안내</b><p>' + (payCfg().mode === "kmong"
-        ? "크몽에서 카드·간편결제로 결제하신 뒤, 메시지로 받은 열람 코드를 넣으면 이 화면에서 바로 14장 전체가 열립니다."
+        ? "크몽에서 카드·간편결제로 결제하신 뒤, 메시지로 받은 열람 코드를 넣으면 이 화면에서 바로 전체가 열립니다."
         : payCfg().mode === "manual"
         ? "오픈채팅 + 계좌이체로 받는 선오픈입니다. 주문서를 복사해 오픈채팅에 붙여 넣고 입금하시면, 입금 확인 후 " + (((window.BYD_CONFIG || {}).replyHours) || "24") + "시간 내에 리포트를 보내 드립니다."
         : "카드·간편결제로 결제하시면 이 자리에서 바로 전체가 열립니다. 오픈채팅 + 계좌이체 주문도 함께 받습니다.") + '</p></div>';
@@ -446,14 +443,16 @@
     return map[c.r] || "이 사주의 결을 한 장으로";
   }
   function paneReviews(p) {
-    return '<div class="rv-note">체험판에는 실제 구매 후기가 아직 없습니다. 아래는 지면과 문장을 확인하기 위한 <b>시범 후기</b>이며, 출시 후 실제 구매 인증으로 교체됩니다.</div>' +
-      p.reviews.map(function (r) {
+    if (!p.reviews || !p.reviews.length) {
+      return '<div class="rv-note">아직 실제 구매 후기가 없습니다. 후기가 쌓이면 구매 인증을 거친 후기만 이곳에 게시합니다.</div>' +
+        '<div class="policy-box"><b>후기 운영</b><p>예시·시범 후기는 게시하지 않습니다. 구매 인증을 남긴 사람의 후기만 올리고, 광고성 문구는 심사 후 내립니다.</p></div>';
+    }
+    return p.reviews.map(function (r) {
         return '<div class="rv"><div class="aw">' + ESC(r.n.slice(0, 1)) + '</div><div class="rc">' +
           '<div class="rh"><b>' + ESC(r.n) + '</b><span class="st">' + "★★★★★".slice(0, r.s) + '</span>' +
-          '<span class="bd">' + r.bought + '번 구매</span><span>' + ESC(r.at) + '</span></div>' +
+          '<span>' + ESC(r.at) + '</span></div>' +
           '<div class="rb">' + ESC(r.b) + '</div></div></div>';
-      }).join("") +
-      '<div class="policy-box"><b>후기 운영</b><p>구매 인증을 남긴 사람의 후기만 게시하고, 광고성 문구는 심사 후 내립니다. 시범 후기는 정가·구성 검토용으로만 쓰입니다.</p></div>';
+      }).join("");
   }
   function paneFaq(p) {
     return '<div class="faq">' + p.faq.map(function (f) {
@@ -1434,6 +1433,47 @@
     return s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
   }
 
+
+  function shareCard(data, p) {
+    var cv = document.createElement("canvas");
+    cv.width = 1080; cv.height = 1350;
+    var g = cv.getContext("2d");
+    g.fillStyle = "#10131f"; g.fillRect(0, 0, 1080, 1350);
+    g.strokeStyle = "#d9b678"; g.lineWidth = 4; g.strokeRect(48, 48, 984, 1254);
+    g.fillStyle = "#d9b678"; g.textAlign = "center";
+    g.font = "600 44px serif"; g.fillText("白 夜 堂", 540, 220);
+    g.fillStyle = "#f2e9d8"; g.font = "700 72px serif";
+    var title = (data.dayMaster && data.dayMaster.title) || "그대의 여덟 글자";
+    title.split(",").forEach(function (line, i) { g.fillText(line.trim(), 540, 480 + i * 100); });
+    g.font = "400 40px sans-serif"; g.fillStyle = "#cbbfa5";
+    g.fillText(p.name, 540, 820);
+    g.font = "400 34px sans-serif";
+    g.fillText("첫 1장은 값 없이 · 백야당", 540, 1150);
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      var file = new File([blob], "baekyadang-card.png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: "백야당 사주 한 줄 카드" }).catch(function () {});
+      } else {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "baekyadang-card.png"; a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }
+    }, "image/png");
+  }
+  function openAddon(id) {
+    var a = (C.addons || []).filter(function (x) { return x.id === id; })[0];
+    if (!a) return;
+    var km = payCfg().kmongUrl;
+    openSheet('<h3 id="sheet-title">' + ESC(a.name) + '</h3>' +
+      '<p class="sub2">' + ESC(a.note) + ' · ' + won(a.price) + '</p>' +
+      '<div class="policy-box"><b>이용 방법</b><p>결제 후 크몽 메시지로 궁금한 점을 보내 주세요. 열람한 비책과 같은 명부 기준으로 답을 적어 드립니다. 확정적 예언이나 의료·법률·투자 판단은 하지 않습니다.</p></div>' +
+      (km ? '<a class="cta" href="' + ESC(km) + '" target="_blank" rel="noopener">크몽에서 결제하기</a>'
+          : '<div class="kmong-wait"><b>결제 링크 준비 중</b><span>크몽 상품 주소가 등록되면 이곳에서 바로 결제할 수 있습니다.</span></div>') +
+      '<button class="cancel" data-close>닫기</button>');
+    $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
+  }
+
   function renderResult() {
     var data = state.reading, p = prod(state.product), ps = personaOf(p);
     var parts = state.chapters || [];
@@ -1526,7 +1566,7 @@
       html += '<div class="unlock reveal"><div class="seal-mark">祕</div>' +
         '<h3>남은 ' + lockedList.length + '장,<br>이어서 펼쳐 볼까</h3>' +
         '<p class="p">' + ESC(p.name) + ' · ' + ESC(p.volume) + '</p>' +
-        '<div class="amt"><b>' + won(p.price) + '</b><s>' + won(p.orig) + '</s><em>' + pct(p.price, p.orig) + '% 할인</em></div>' +
+        '<div class="amt"><b>' + won(p.price) + '</b></div>' +
         '<button class="cta" id="btn-unlock">' + unlockCta() + '</button>' +
         ((window.BYD_CONFIG || {}).preview !== false ? '<button class="cta ghost-cta" id="btn-preview2">체험판으로 전체 열어 보기</button>' : '') +
         '<p class="tiny">' + unlockTiny(lockedList.length) + '</p></div>';
@@ -1544,6 +1584,18 @@
       '만세력: 절기표(1899–2101, KST) · 음력(1900–2099) · 야자시 기준 · 대운 3일=1년·세는나이. 유파에 따라 1년 차이가 날 수 있네.<br>' +
       '재미와 참고를 위한 콘텐츠이며, 의료·법률·투자 판단의 근거가 아니네. <span class="proto">선오픈 · 계좌이체 주문</span></div>';
 
+
+    // 공유 카드 + 후속 질문권
+    html += '<div class="print-row"><button class="cta ghost-cta" id="btn-share-card">내 사주 한 줄 카드 저장·공유하기</button>' +
+      '<p class="print-note">생년월일시는 카드에 넣지 않습니다. 인스타·쓰레드에 올려도 되는 한 줄 요약 카드입니다.</p></div>';
+    if (unlocked && C.addons && C.addons.length) {
+      html += '<div class="more"><h3>더 묻고 싶은 게 있나요</h3><div class="more-grid">' +
+        C.addons.map(function (a) {
+          return '<button class="more-btn" data-addon="' + a.id + '">' + ESC(a.name) +
+            '<small>' + won(a.price) + ' · ' + ESC(a.note) + '</small></button>';
+        }).join("") + '</div>' +
+        '<p class="print-note">질문권은 결제 후 메시지로 질문을 보내면, 같은 명부 기준으로 답을 적어 드립니다.</p></div>';
+    }
     if ((window.BYD_CONFIG || {}).print) {
       html += '<div class="print-row"><button class="cta ghost-cta" id="btn-print">이 리포트 PDF로 저장하기</button>' +
         '<p class="print-note">인쇄 대화상자에서 대상을 ‘PDF로 저장’으로 고르면 됩니다.</p></div>';
@@ -1556,6 +1608,11 @@
     if (un) un.addEventListener("click", openOrder);
     var pr = $("#btn-print");
     if (pr) pr.addEventListener("click", function () { window.print(); });
+    var sc = $("#btn-share-card");
+    if (sc) sc.addEventListener("click", function () { shareCard(data, p); });
+    $$("[data-addon]").forEach(function (b) {
+      b.addEventListener("click", function () { openAddon(b.getAttribute("data-addon")); });
+    });
     var pv2 = $("#btn-preview2");
     if (pv2) pv2.addEventListener("click", function () { unlockPreview(); });
     $$("[data-goto]").forEach(function (b) {
@@ -1592,9 +1649,9 @@
 
   function payOptions() {
     var p = prod(state.product);
-    var opts = [{ id: "single", name: p.name, note: "이 비책 한 권", price: p.price, orig: p.orig, items: [p.id] }];
+    var opts = [{ id: "single", name: p.name, note: "이 비책 한 권", price: p.price, items: [p.id] }];
     C.bundles.forEach(function (b) {
-      if (b.items.indexOf(p.id) >= 0) opts.push({ id: b.id, name: b.name, note: b.note, price: b.price, orig: b.orig, items: b.items });
+      if (b.items.indexOf(p.id) >= 0) opts.push({ id: b.id, name: b.name, note: b.note, price: b.price, items: b.items });
     });
     return opts;
   }
@@ -1727,7 +1784,7 @@
       '<div class="opts" id="pay-opts">' + opts.map(function (o, i) {
         return '<button type="button" class="opt" data-opt="' + o.id + '" aria-pressed="' + (i === 0) + '">' +
           '<span class="rd"></span><span class="ot"><b>' + ESC(o.name) + '</b><span>' + ESC(o.note) + ' · ' + o.items.length + '권</span></span>' +
-          '<span class="op"><b>' + won(o.price) + '</b><s>' + won(o.orig) + ' · ' + pct(o.price, o.orig) + '% 할인</s></span></button>';
+          '<span class="op"><b>' + won(o.price) + '</b></span></button>';
       }).join("") + '</div>' +
 
       '<label class="consent"><input type="checkbox" id="pay-agree">' +
@@ -1930,7 +1987,7 @@
       '<div class="opts" id="pay-opts">' + opts.map(function (o, i) {
         return '<button type="button" class="opt" data-opt="' + o.id + '" aria-pressed="' + (i === 0) + '">' +
           '<span class="rd"></span><span class="ot"><b>' + ESC(o.name) + '</b><span>' + ESC(o.note) + ' · ' + o.items.length + '권</span></span>' +
-          '<span class="op"><b>' + won(o.price) + '</b><s>' + won(o.orig) + ' · ' + pct(o.price, o.orig) + '% 할인</s></span></button>';
+          '<span class="op"><b>' + won(o.price) + '</b></span></button>';
       }).join("") + '</div>' +
 
       '<pre class="order-pre" id="kmong-pre">' + ESC(kmongOrderText(opt0)) + '</pre>' +
@@ -2018,7 +2075,7 @@
       '<div class="opts" id="pay-opts">' + opts.map(function (o, i) {
         return '<button class="opt" data-opt="' + o.id + '" aria-pressed="' + (i === 0) + '">' +
           '<span class="rd"></span><span class="ot"><b>' + ESC(o.name) + '</b><span>' + ESC(o.note) + ' · ' + o.items.length + '권</span></span>' +
-          '<span class="op"><b>' + won(o.price) + '</b><s>' + won(o.orig) + ' · ' + pct(o.price, o.orig) + '% 할인</s></span></button>';
+          '<span class="op"><b>' + won(o.price) + '</b></span></button>';
       }).join("") + '</div>' +
 
       '<div class="order-steps">' +
