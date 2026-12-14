@@ -6,7 +6,7 @@ window.BYD_CONFIG = {
   brand: "白夜堂",
   OPENCHAT_URL: "https://open.kakao.com/o/REPLACE_ME",   // ← 대표 오픈채팅 주소
   BANK: { bank: "카카오뱅크", account: "3333-00-0000000", holder: "강태양" },
-  CONTACT: "@baekyadang · 인스타 DM",
+  CONTACT: "크몽 메시지로 문의해 주세요",
   DM_URL: "",                // 인스타 DM 링크 (예: https://ig.me/m/baekyadang)
   replyHours: "24",
   BIZ: { name: "", ceo: "", address: "", regNo: "", mailOrder: "", contact: "" },
