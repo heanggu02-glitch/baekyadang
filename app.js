@@ -1993,9 +1993,15 @@
       '<pre class="order-pre" id="kmong-pre">' + ESC(kmongOrderText(opt0)) + '</pre>' +
       '<button class="cta" id="btn-copy-order2">1) 주문 정보 복사하기</button>' +
 
+      ((CFG.grobleUrls && CFG.grobleUrls[state.product])
+        ? '<a class="cta" id="btn-groble" href="' + ESC(CFG.grobleUrls[state.product]) + '" target="_blank" rel="noopener">2) 그로블에서 결제하기</a>'
+        : (CFG.grobleUrls && state.product in CFG.grobleUrls
+          ? '<div class="kmong-wait"><b>그로블 상품 준비 중</b><span>' + ESC(CFG.grobleNote || "판매자 인증 승인 후 판매가 시작됩니다") + '</span></div>' : '')) +
+
       (km
-        ? '<a class="cta" id="btn-kmong" href="' + ESC(km) + '" target="_blank" rel="noopener">2) 크몽에서 결제하기</a>'
-        : '<div class="kmong-wait"><b>2) 크몽 상품 링크 준비 중</b><span>아직 크몽 긱 주소가 등록되지 않았습니다' +
+        ? '<a class="cta ghost-cta" id="btn-kmong" href="' + ESC(km) + '" target="_blank" rel="noopener">크몽에서 결제하기</a>'
+        : (CFG.grobleUrls && CFG.grobleUrls[state.product]) ? ''
+        : '<div class="kmong-wait"><b>2) 결제 링크 준비 중</b><span>아직 결제 상품 주소가 등록되지 않았습니다' +
             (openchat ? ' — 아래 오픈채팅으로 주문해 주세요' : ' — 문의처로 주문해 주세요') + '</span></div>' +
           (openchat ? '<a class="cta ghost-cta" id="btn-openchat2" href="' + ESC(openchat) + '" target="_blank" rel="noopener">오픈채팅으로 주문하기</a>' : '')) +
 

@@ -47,7 +47,14 @@ window.BYD_CONFIG = {
      전환 절차는 DEPLOY_PAYMENT.md 참고.
      ============================================================ */
   paymentMode: "kmong",
-  kmongUrl: "https://kmong.com/gig/914299",
+  kmongUrl: "", /* 크몽 재심사 승인 전 공개 404라 숨김. 승인 후 https://kmong.com/gig/914299 복원 */
+  /* 그로블 상품 (2026-12-20 판매자 인증 승인, 판매 시작)
+     총운 리포트 15,000원 ID HR8xMr / 신년 핵심풀이 3,900원 ID cjhSev */
+  grobleUrls: {
+    classic: "https://www.groble.im/products/HR8xMr",
+    "dawn-mini": "https://www.groble.im/products/cjhSev"
+  },
+  grobleNote: "그로블에서 바로 결제할 수 있습니다",
   /* 열람 코드는 평문 없이 SHA-256 해시로만 둡니다(소스 열람으로 무단 열람되는 것을 막기 위함).
      새 코드를 추가할 때: 정규화(대문자, 공백·하이픈·밑줄 제거)한 값의 sha256만 이 파일에 넣고,
      평문 코드는 이 파일·저장소 어디에도 적지 마세요(비공개 메모에만 보관).
