@@ -49,7 +49,7 @@ window.BYD_CONFIG = {
   paymentMode: "kmong",
   kmongUrl: "", /* 크몽 재심사 승인 전 공개 404라 숨김. 승인 후 https://kmong.com/gig/914299 복원 */
   /* 그로블 상품 (2026-12-20 판매자 인증 승인, 판매 시작)
-     총운 리포트 5,000원 ID HR8xMr / 신년 핵심풀이 3,000원 ID cjhSev / 입문 1,000원 / 질문 1개 100원 */
+     총운 리포트 5,000원(크레딧 10개 포함) ID HR8xMr / 신년 핵심풀이 3,000원 ID cjhSev / 입문 1,000원 / AI 대화 크레딧 10개 5,000원·20개 9,000원·30개 12,000원·50개 17,500원·100개 25,000원 */
   grobleUrls: {
     classic: "https://www.groble.im/products/HR8xMr",
     "dawn-mini": "https://www.groble.im/products/cjhSev"
