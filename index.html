@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://heanggu02-glitch.github.io/baekyadang/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-12">
+<link rel="stylesheet" href="styles.css?v=20261222-13">
 <style>
 .ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
 .ai-modal.open{display:flex;align-items:center;justify-content:center}
@@ -48,7 +48,13 @@ body.ai-modal-open{overflow:hidden}
 .ai-test-mode summary{cursor:pointer;opacity:.82;letter-spacing:.01em}
 .ai-test-mode[open]{padding:10px 12px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(255,255,255,.025)}
 .ai-test-mode[open] summary{color:var(--muted)}
-.credit-pill{display:inline-flex;align-items:center;gap:4px;padding:8px 13px;border-radius:999px;border:1px solid rgba(242,217,164,.55);background:rgba(242,217,164,.12);color:var(--gold-hi,#f2d9a4);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.credit-pill b{font-size:14px}
+.credit-pill{display:inline-flex;align-items:center;gap:5px;padding:10px 16px;border-radius:999px;border:1px solid rgba(242,217,164,.9);background:linear-gradient(150deg,#f2d9a4,#d9b678);color:#1a1405;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 4px 18px rgba(217,182,120,.35)}.credit-pill b{font-size:17px}
+.credit-pill.pulse{animation:creditPulse 1s ease-in-out 3}
+@keyframes creditPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+#credit-banner{display:none;margin:10px 18px 0;padding:13px 16px;border-radius:14px;border:1px solid rgba(242,217,164,.65);background:linear-gradient(150deg,rgba(242,217,164,.20),rgba(217,182,120,.08));color:#f5efe2;font-size:15px;font-weight:600;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:2}
+#credit-banner.on{display:flex}
+#credit-banner button{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.08);color:#f5efe2;font-size:16px;cursor:pointer}
+@media(max-width:420px){.brand-name small{display:none}.credit-pill{padding:9px 13px;font-size:14px}.credit-pill b{font-size:16px}}
 </style>
 </head>
 <body data-view="home">
@@ -69,6 +75,7 @@ body.ai-modal-open{overflow:hidden}
         <button class="ghost" id="btn-guide">이용 안내</button>
       </div>
     </div>
+    <div id="credit-banner" role="status"><span id="credit-banner-text"></span><button type="button" id="credit-banner-close" aria-label="크레딧 안내 닫기">×</button></div>
 
     <div class="ticker" id="ticker" role="status">
       <b>今夜</b><span class="tk" id="ticker-text"></span>
@@ -301,12 +308,12 @@ body.ai-modal-open{overflow:hidden}
 
 <!-- 토스페이먼츠 결제창 SDK v2 (standard) — 결제를 쓰지 않으면 없어도 화면은 그대로 동작합니다 -->
 <script src="https://js.tosspayments.com/v2/standard"></script>
-<script src="config.js?v=20261222-12"></script>
-<script src="data.js?v=20261222-12"></script>
-<script src="engine.js?v=20261222-12"></script>
-<script src="reading.js?v=20261222-12"></script>
-<script src="catalog.js?v=20261222-12"></script>
-<script src="app.js?v=20261222-12"></script>
+<script src="config.js?v=20261222-13"></script>
+<script src="data.js?v=20261222-13"></script>
+<script src="engine.js?v=20261222-13"></script>
+<script src="reading.js?v=20261222-13"></script>
+<script src="catalog.js?v=20261222-13"></script>
+<script src="app.js?v=20261222-13"></script>
 <script>
 /* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
 (function () {
@@ -345,13 +352,16 @@ body.ai-modal-open{overflow:hidden}
   var keyInput=document.getElementById('ai-api-key'), keyState=document.getElementById('ai-key-state');
   var SYSTEM='너는 백야당의 사주 상담 AI다. 따뜻하고 차분한 존댓말로, 제공된 원국 맥락을 근거로 답한다. 미래를 확정 예언하지 않고, 의료·투자·법률 확정 조언은 하지 않는다. 사주는 참고 자료이며 미래를 확정하지 않는다. 답변은 500자 이내로 핵심 구조, 시기, 실천 순서로 간결하게 쓴다.';
   function balance(){ var cn=document.getElementById('credit-balance-num'); if(cn) cn.textContent=left; bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함'; }
+  function showCreditBanner(msg){ var b=document.getElementById('credit-banner'), t=document.getElementById('credit-banner-text'); if(!b||!t) return; t.textContent=msg; b.classList.add('on'); var p=document.getElementById('credit-balance-top'); if(p){ p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); } }
+  var creditBannerClose=document.getElementById('credit-banner-close'); if(creditBannerClose) creditBannerClose.addEventListener('click',function(){ document.getElementById('credit-banner').classList.remove('on'); });
   // Groble auto-charge: attach a random sellerReference, claim once after payment.
   function newRef(){ var a=new Uint8Array(18); (window.crypto||{}).getRandomValues?a&&crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.random()*256}); return 'byd_'+Array.from(a).map(function(b){return b.toString(16).padStart(2,'0')}).join(''); }
   document.addEventListener('click',function(e){ var a=e.target.closest?e.target.closest('a.groble-credit-buy, a#btn-groble'):null; if(!a||a.href.indexOf('groble.im/payment/')<0) return; var ref=newRef(); store.set('byd_credit_ref',ref); try{ var u=new URL(a.href); u.searchParams.set('ref',ref); a.href=u.toString(); }catch(err){} });
-  var claiming=false;
+  var claiming=false, checkingShown=false;
   async function claimCredit(){ var ref=store.get('byd_credit_ref'); if(!ref||claiming) return; claiming=true;
+    if(!checkingShown){ checkingShown=true; showCreditBanner('결제 확인 중 · 지금 잔여 크레딧 '+left+'개'); }
     try{ var r=await fetch('https://baekyadang.vercel.app/api/credit-claim?ref='+encodeURIComponent(ref)); var d=await r.json();
-      if(d&&d.status==='claimed'&&d.credits>0){ left+=Number(d.credits); store.set('byd_ai_credit',String(left)); store.del('byd_credit_ref'); balance(); add('백야당 AI','결제가 확인돼 크레딧 '+d.credits+'개가 자동으로 충전됐습니다. 잔여 '+left+'개입니다.'); }
+      if(d&&d.status==='claimed'&&d.credits>0){ left+=Number(d.credits); store.set('byd_ai_credit',String(left)); store.del('byd_credit_ref'); balance(); showCreditBanner('크레딧 충전 완료 · 잔여 '+left+'개'); add('백야당 AI','결제가 확인돼 크레딧 '+d.credits+'개가 자동으로 충전됐습니다. 잔여 '+left+'개입니다.'); }
     }catch(e){} claiming=false; }
   claimCredit(); setInterval(claimCredit,5000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) claimCredit(); });
   function add(who,text){ var d=document.createElement('div'); d.className='bubble'; d.innerHTML='<span class="who"></span>'; d.querySelector('.who').textContent=who; d.appendChild(document.createTextNode(text)); log.appendChild(d); var sc=document.getElementById('ai-chat-scroll'); if(sc) sc.scrollTop=sc.scrollHeight; return d; }
@@ -474,7 +484,7 @@ body.ai-modal-open{overflow:hidden}
       if(used.indexOf(hash)>=0){ st.textContent='이미 사용한 코드입니다.'; return; }
       used.push(hash); store.set('byd_credit_used',JSON.stringify(used));
       left+=Number(amount); store.set('byd_ai_credit',String(left)); balance(); inp.value='';
-      st.textContent='크레딧 '+amount+'개가 충전됐습니다. 잔여 '+left+'개입니다.';
+      st.textContent='크레딧 '+amount+'개가 충전됐습니다. 잔여 '+left+'개입니다.'; showCreditBanner('크레딧 충전 완료 · 잔여 '+left+'개');
     }catch(e){ st.textContent='코드 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.'; }
   });
   balance(); keyStateUpdate();
