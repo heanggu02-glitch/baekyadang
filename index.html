@@ -48,6 +48,7 @@ body.ai-modal-open{overflow:hidden}
 .ai-test-mode summary{cursor:pointer;opacity:.82;letter-spacing:.01em}
 .ai-test-mode[open]{padding:10px 12px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(255,255,255,.025)}
 .ai-test-mode[open] summary{color:var(--muted)}
+.credit-pill{display:inline-flex;align-items:center;gap:4px;padding:8px 13px;border-radius:999px;border:1px solid rgba(242,217,164,.55);background:rgba(242,217,164,.12);color:var(--gold-hi,#f2d9a4);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}.credit-pill b{font-size:14px}
 </style>
 </head>
 <body data-view="home">
@@ -63,6 +64,7 @@ body.ai-modal-open{overflow:hidden}
         <div class="brand-name">白夜堂<small>BAEKYADANG</small></div>
       </div>
       <div class="top-actions">
+        <button class="credit-pill" id="credit-balance-top" type="button" aria-label="AI 대화 크레딧 잔액, 누르면 AI 대화 창 열기">크레딧 <b id="credit-balance-num">1</b>개</button>
         <button class="ghost" id="btn-history" hidden>지난 사주</button>
         <button class="ghost" id="btn-guide">이용 안내</button>
       </div>
@@ -342,7 +344,7 @@ body.ai-modal-open{overflow:hidden}
   var log=document.getElementById('ai-chat-log'), input=document.getElementById('ai-chat-input'), bal=document.getElementById('ai-chat-balance');
   var keyInput=document.getElementById('ai-api-key'), keyState=document.getElementById('ai-key-state');
   var SYSTEM='너는 백야당의 사주 상담 AI다. 따뜻하고 차분한 존댓말로, 제공된 원국 맥락을 근거로 답한다. 미래를 확정 예언하지 않고, 의료·투자·법률 확정 조언은 하지 않는다. 사주는 참고 자료이며 미래를 확정하지 않는다. 답변은 500자 이내로 핵심 구조, 시기, 실천 순서로 간결하게 쓴다.';
-  function balance(){ bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함'; }
+  function balance(){ var cn=document.getElementById('credit-balance-num'); if(cn) cn.textContent=left; bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함'; }
   // Groble auto-charge: attach a random sellerReference, claim once after payment.
   function newRef(){ var a=new Uint8Array(18); (window.crypto||{}).getRandomValues?a&&crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.random()*256}); return 'byd_'+Array.from(a).map(function(b){return b.toString(16).padStart(2,'0')}).join(''); }
   document.addEventListener('click',function(e){ var a=e.target.closest?e.target.closest('a.groble-credit-buy, a#btn-groble'):null; if(!a||a.href.indexOf('groble.im/payment/')<0) return; var ref=newRef(); store.set('byd_credit_ref',ref); try{ var u=new URL(a.href); u.searchParams.set('ref',ref); a.href=u.toString(); }catch(err){} });
@@ -476,6 +478,8 @@ body.ai-modal-open{overflow:hidden}
     }catch(e){ st.textContent='코드 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.'; }
   });
   balance(); keyStateUpdate();
+  var creditTop=document.getElementById('credit-balance-top'); if(creditTop) creditTop.addEventListener('click',openModal);
+  window.addEventListener('storage',function(e){ if(e.key==='byd_ai_credit'){ var v=parseInt(e.newValue||'0',10); if(!isNaN(v)){ left=v; balance(); } } });
 })();
 </script>
 </body>
