@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://heanggu02-glitch.github.io/baekyadang/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-13">
+<link rel="stylesheet" href="styles.css?v=20261222-14">
 <style>
 .ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
 .ai-modal.open{display:flex;align-items:center;justify-content:center}
@@ -308,12 +308,12 @@ body.ai-modal-open{overflow:hidden}
 
 <!-- 토스페이먼츠 결제창 SDK v2 (standard) — 결제를 쓰지 않으면 없어도 화면은 그대로 동작합니다 -->
 <script src="https://js.tosspayments.com/v2/standard"></script>
-<script src="config.js?v=20261222-13"></script>
-<script src="data.js?v=20261222-13"></script>
-<script src="engine.js?v=20261222-13"></script>
-<script src="reading.js?v=20261222-13"></script>
-<script src="catalog.js?v=20261222-13"></script>
-<script src="app.js?v=20261222-13"></script>
+<script src="config.js?v=20261222-14"></script>
+<script src="data.js?v=20261222-14"></script>
+<script src="engine.js?v=20261222-14"></script>
+<script src="reading.js?v=20261222-14"></script>
+<script src="catalog.js?v=20261222-14"></script>
+<script src="app.js?v=20261222-14"></script>
 <script>
 /* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
 (function () {
@@ -351,19 +351,44 @@ body.ai-modal-open{overflow:hidden}
   var log=document.getElementById('ai-chat-log'), input=document.getElementById('ai-chat-input'), bal=document.getElementById('ai-chat-balance');
   var keyInput=document.getElementById('ai-api-key'), keyState=document.getElementById('ai-key-state');
   var SYSTEM='너는 백야당의 사주 상담 AI다. 따뜻하고 차분한 존댓말로, 제공된 원국 맥락을 근거로 답한다. 미래를 확정 예언하지 않고, 의료·투자·법률 확정 조언은 하지 않는다. 사주는 참고 자료이며 미래를 확정하지 않는다. 답변은 500자 이내로 핵심 구조, 시기, 실천 순서로 간결하게 쓴다.';
-  function balance(){ var cn=document.getElementById('credit-balance-num'); if(cn) cn.textContent=left; bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함'; }
+  function balance(){ var cn=document.getElementById('credit-balance-num'); if(cn) cn.textContent=Math.max(left,0); bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함'; }
   function showCreditBanner(msg){ var b=document.getElementById('credit-banner'), t=document.getElementById('credit-banner-text'); if(!b||!t) return; t.textContent=msg; b.classList.add('on'); var p=document.getElementById('credit-balance-top'); if(p){ p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); } }
   var creditBannerClose=document.getElementById('credit-banner-close'); if(creditBannerClose) creditBannerClose.addEventListener('click',function(){ document.getElementById('credit-banner').classList.remove('on'); });
   // Groble auto-charge: attach a random sellerReference, claim once after payment.
   function newRef(){ var a=new Uint8Array(18); (window.crypto||{}).getRandomValues?a&&crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.random()*256}); return 'byd_'+Array.from(a).map(function(b){return b.toString(16).padStart(2,'0')}).join(''); }
   document.addEventListener('click',function(e){ var a=e.target.closest?e.target.closest('a.groble-credit-buy, a#btn-groble'):null; if(!a||a.href.indexOf('groble.im/payment/')<0) return; var ref=newRef(); store.set('byd_credit_ref',ref); try{ var u=new URL(a.href); u.searchParams.set('ref',ref); a.href=u.toString(); }catch(err){} });
+  // Server balance is authoritative (refund clawback included); the
+  // localStorage copy is only a display cache. Device id is random, no PII.
+  var deviceId=store.get('byd_device_id');
+  if(!/^byd_dev_[a-f0-9]{32}$/.test(deviceId||'')){ deviceId='byd_dev_'+newRef().slice(4,36); store.set('byd_device_id',deviceId); }
   var claiming=false, checkingShown=false;
-  async function claimCredit(){ var ref=store.get('byd_credit_ref'); if(!ref||claiming) return; claiming=true;
-    if(!checkingShown){ checkingShown=true; showCreditBanner('결제 확인 중 · 지금 잔여 크레딧 '+left+'개'); }
-    try{ var r=await fetch('https://baekyadang.vercel.app/api/credit-claim?ref='+encodeURIComponent(ref)); var d=await r.json();
-      if(d&&d.status==='claimed'&&d.credits>0){ left+=Number(d.credits); store.set('byd_ai_credit',String(left)); store.del('byd_credit_ref'); balance(); showCreditBanner('크레딧 충전 완료 · 잔여 '+left+'개'); add('백야당 AI','결제가 확인돼 크레딧 '+d.credits+'개가 자동으로 충전됐습니다. 잔여 '+left+'개입니다.'); }
+  async function syncCredit(){ if(claiming) return; claiming=true;
+    var ref=store.get('byd_credit_ref');
+    if(ref&&!checkingShown){ checkingShown=true; showCreditBanner('결제 확인 중 · 지금 잔여 크레딧 '+Math.max(left,0)+'개'); }
+    try{ var r=await fetch('https://baekyadang.vercel.app/api/credit-claim?device='+encodeURIComponent(deviceId)+(ref?'&ref='+encodeURIComponent(ref):'')); var d=await r.json();
+      if(d&&d.ok&&typeof d.balance==='number'){
+        var wasLeft=left; left=d.balance; store.set('byd_ai_credit',String(left)); balance();
+        if(d.status==='claimed'&&d.credits>0){ store.del('byd_credit_ref'); checkingShown=false; showCreditBanner('크레딧 충전 완료 · 잔여 '+Math.max(left,0)+'개'); add('백야당 AI','결제가 확인돼 크레딧 '+d.credits+'개가 자동으로 충전됐습니다. 잔여 '+Math.max(left,0)+'개입니다.'); }
+        else if(d.status==='refunded'){ store.del('byd_credit_ref'); checkingShown=false; showCreditBanner('환불이 확인돼 크레딧이 회수됐습니다 · 잔여 '+Math.max(left,0)+'개'); }
+        else if(d.clawed>0){ showCreditBanner('환불이 확인돼 크레딧 '+d.clawed+'개가 회수됐습니다 · 잔여 '+Math.max(left,0)+'개'); }
+        else if(left<wasLeft&&wasLeft>1){ showCreditBanner('크레딧이 조정됐습니다 · 잔여 '+Math.max(left,0)+'개'); }
+      }
     }catch(e){} claiming=false; }
-  claimCredit(); setInterval(claimCredit,5000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) claimCredit(); });
+  syncCredit(); setInterval(function(){ syncCredit(); }, store.get('byd_credit_ref')?5000:30000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) syncCredit(); });
+  async function spendCredit(){
+    try{ var r=await fetch('https://baekyadang.vercel.app/api/credit-claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:deviceId,action:'spend'})}); var d=await r.json();
+      if(d&&d.ok&&d.status==='spent'){ left=d.balance; store.set('byd_ai_credit',String(left)); balance(); return d.token; }
+      if(d&&d.ok&&d.status==='insufficient'){ left=d.balance; store.set('byd_ai_credit',String(left)); balance(); return null; }
+    }catch(e){}
+    return 'offline'; // server unreachable: fall back to local balance below
+  }
+  async function unspendCredit(token){
+    if(!token||token==='offline'){ if(token==='offline'){ left++; store.set('byd_ai_credit',String(left)); balance(); } return; }
+    try{ var r=await fetch('https://baekyadang.vercel.app/api/credit-claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({device:deviceId,action:'unspend',token:token})}); var d=await r.json();
+      if(d&&d.ok&&typeof d.balance==='number'){ left=d.balance; store.set('byd_ai_credit',String(left)); balance(); }
+    }catch(e){}
+  }
   function add(who,text){ var d=document.createElement('div'); d.className='bubble'; d.innerHTML='<span class="who"></span>'; d.querySelector('.who').textContent=who; d.appendChild(document.createTextNode(text)); log.appendChild(d); var sc=document.getElementById('ai-chat-scroll'); if(sc) sc.scrollTop=sc.scrollHeight; return d; }
   var modal=document.getElementById('ai-chat-modal'); if(modal&&modal.parentNode!==document.body) document.body.appendChild(modal);
   var aiYear=document.getElementById('ai-birth-year'), aiMonth=document.getElementById('ai-birth-month'), aiDay=document.getElementById('ai-birth-day');
@@ -451,7 +476,11 @@ body.ai-modal-open{overflow:hidden}
     var q=input.value.trim(); if(!q) return;
     if(!context && aiBirthDateValue()){ document.getElementById('ai-wonguk-btn').click(); }
     if(!context){ add('백야당 AI','먼저 생년월일을 적어 주세요. 적으신 뒤 다시 질문하면 원국을 자동으로 계산합니다.'); aiYear.focus(); return; }
+    await syncCredit();
     if(left<=0){ add('백야당 AI','잔여 크레딧이 없어요. 총운 5,000원 결제 시 크레딧 10개가 포함되고, 크레딧만 따로 구매할 수도 있습니다.'); return; }
+    var spendToken=await spendCredit();
+    if(spendToken===null){ add('백야당 AI','잔여 크레딧이 없어요. 총운 5,000원 결제 시 크레딧 10개가 포함되고, 크레딧만 따로 구매할 수도 있습니다.'); return; }
+    if(spendToken==='offline'){ left--; store.set('byd_ai_credit',String(left)); balance(); }
     add('나',q); input.value='';
     var sendBtn=document.getElementById('ai-chat-send'); sendBtn.disabled=true; sendBtn.textContent='답변 중…';
     var wait=add('백야당 AI','원국을 놓고 읽는 중입니다… 잠시만 기다려 주세요.');
@@ -465,8 +494,7 @@ body.ai-modal-open{overflow:hidden}
       }
       wait.childNodes[1].textContent=answer;
       history.push({role:'user',text:q},{role:'model',text:answer});
-      left--; store.set('byd_ai_credit',String(left)); balance();
-    }catch(e){ wait.childNodes[1].textContent=(e&&e.name==='AbortError')?'답변이 너무 오래 걸려 중단했습니다. 다시 질문해 주세요.':('답변을 받지 못했습니다: '+((e&&e.message)||e)); }
+    }catch(e){ await unspendCredit(spendToken); wait.childNodes[1].textContent=(e&&e.name==='AbortError')?'답변이 너무 오래 걸려 중단했습니다. 다시 질문해 주세요.':('답변을 받지 못했습니다: '+((e&&e.message)||e)); }
     finally{ sendBtn.disabled=false; sendBtn.textContent='질문하기'; }
   });
   input.addEventListener('keydown',function(e){ if(e.key==='Enter') document.getElementById('ai-chat-send').click(); });

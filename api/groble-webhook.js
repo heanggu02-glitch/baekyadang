@@ -64,8 +64,12 @@ async function handler(req, res) {
       if (!credits || !REF_RE.test(ref) || !merchantUid) {
         return send(200, { ok: true, ignored: true });
       }
+      // Refund arrived first (out-of-order delivery): never grant.
+      const refunded = await kv(["GET", "byd:refunded:" + merchantUid]);
+      if (refunded.result) return send(200, { ok: true, ignored: true });
       // Idempotency: one grant per merchantUid, claim expires in 30 days.
-      const first = await kv(["SET", "byd:paid:" + merchantUid, ref, "NX", "EX", 2592000]);
+      const first = await kv(["SET", "byd:paid:" + merchantUid,
+        JSON.stringify({ ref, credits }), "NX", "EX", 2592000]);
       if (first.result) {
         await kv(["SET", "byd:claim:" + ref,
           JSON.stringify({ credits, merchantUid }), "EX", 2592000]);
@@ -73,8 +77,28 @@ async function handler(req, res) {
       return send(200, { ok: true });
     }
     if (event.type === "payment.refunded" && merchantUid) {
+      // Mark first: a claim racing this webhook checks the flag and the
+      // byd:clawed:<uid> NX below decides who performs the one clawback.
+      await kv(["SET", "byd:refunded:" + merchantUid, "1", "EX", 7776000]);
       const paid = await kv(["GET", "byd:paid:" + merchantUid]);
-      if (paid.result) await kv(["DEL", "byd:claim:" + paid.result]);
+      if (paid.result) {
+        let ref = paid.result;
+        try { ref = JSON.parse(paid.result).ref || ref; } catch (e) { /* legacy plain ref */ }
+        // Not claimed yet: deleting the grant is the whole clawback.
+        await kv(["DEL", "byd:claim:" + ref]);
+      }
+      // Already claimed into a device balance: take the credits back.
+      // Balance may go negative; the next purchase offsets the debt first,
+      // so refund-then-spend cannot keep the credits.
+      const grant = await kv(["GET", "byd:grant:" + merchantUid]);
+      if (grant.result) {
+        const g = JSON.parse(grant.result);
+        const first = await kv(["SET", "byd:clawed:" + merchantUid, "1", "NX", "EX", 7776000]);
+        if (first.result && g.device && Number(g.credits) > 0) {
+          await kv(["INCRBY", "byd:bal:" + g.device, -Number(g.credits)]);
+          await kv(["SET", "byd:notice:" + g.device, String(g.credits), "EX", 2592000]);
+        }
+      }
       return send(200, { ok: true });
     }
     return send(200, { ok: true, ignored: true });
