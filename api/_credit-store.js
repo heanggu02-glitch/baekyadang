@@ -34,8 +34,24 @@ function creditsFor(object) {
   });
   const contentId = object && object.content && object.content.id;
   if (contentId && map[contentId]) return map[contentId];
-  const amount = object && object.pricing && Number(object.pricing.finalAmount);
-  return AMOUNT_CREDITS[amount] || 0;
+  const pricing = (object && object.pricing) || {};
+  const finalAmount = Number(pricing.finalAmount) || 0;
+  if (AMOUNT_CREDITS[finalAmount]) return AMOUNT_CREDITS[finalAmount];
+  // Coupon discounts lower finalAmount below the list price; the buyer still
+  // bought the same credit pack, so restore the pre-coupon amount
+  // (Groble webhook docs: pricing.couponDiscountAmount, pricing.originalAmount,
+  // pricing.optionDiscountAmount excludes coupon discounts).
+  const coupon = Number(pricing.couponDiscountAmount) || 0;
+  if (coupon > 0 && AMOUNT_CREDITS[finalAmount + coupon]) {
+    return AMOUNT_CREDITS[finalAmount + coupon];
+  }
+  const original = Number(pricing.originalAmount) || 0;
+  const optionDiscount = Number(pricing.optionDiscountAmount) || 0;
+  if (original > 0 && AMOUNT_CREDITS[original - optionDiscount]) {
+    return AMOUNT_CREDITS[original - optionDiscount];
+  }
+  if (original > 0 && AMOUNT_CREDITS[original]) return AMOUNT_CREDITS[original];
+  return 0;
 }
 
 const REF_RE = /^[A-Za-z0-9\-_.:=~]{16,128}$/;

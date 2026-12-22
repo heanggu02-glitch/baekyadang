@@ -31,10 +31,13 @@ async function claimIntoBalance(device, ref) {
   const credits = Number(grant.credits) || 0;
   const merchantUid = String(grant.merchantUid || "");
   if (!credits || !merchantUid) return { status: "pending", credits: 0 };
+  // A partial refund before claiming already shrank this grant; record the
+  // original total so a later full refund claws back the right remainder.
+  const refundTarget = Number((await kv(["GET", "byd:refundtarget:" + merchantUid])).result) || 0;
   // Record who received it before adding, so a refund webhook can find the
   // device and claw the credits back even after they were claimed.
   await kv(["SET", "byd:grant:" + merchantUid,
-    JSON.stringify({ device, credits, ref }), "EX", 7776000]);
+    JSON.stringify({ device, credits: credits + refundTarget, ref }), "EX", 7776000]);
   const added = await kv(["INCRBY", "byd:bal:" + device, credits]);
   // Refund may have landed while claiming: whoever wins byd:clawed:<uid>
   // (this handler or the webhook) performs the single clawback.
@@ -86,6 +89,24 @@ async function handler(req, res) {
         }
         const after = await kv(["INCRBY", "byd:bal:" + device, 1]);
         return send(200, { ok: true, status: "unspent", balance: Number(after.result) });
+      }
+      if (body.action === "redeem") {
+        // Manual credit codes are verified on the server only. The browser
+        // used to check hashes locally and bump a localStorage balance that
+        // the next server sync overwrote, so codes never really worked and
+        // reuse across devices was unchecked. Env CREDIT_CODE_HASHES is a
+        // JSON map of sha256(code) hex -> credits; empty means no codes.
+        const code = String(body.code || "").trim().toUpperCase().replace(/[\s\-_]/g, "");
+        if (!code || code.length > 64) return send(400, { ok: false, status: "bad_code" });
+        let map = {};
+        try { map = JSON.parse(process.env.CREDIT_CODE_HASHES || "{}"); } catch (e) { map = {}; }
+        const hash = crypto.createHash("sha256").update(code).digest("hex");
+        const amount = Number(map[hash]) || 0;
+        if (!amount) return send(200, { ok: true, status: "invalid_code", balance: await balanceOf(device) });
+        const first = await kv(["SET", "byd:codeused:" + hash, device, "NX"]);
+        if (!first.result) return send(200, { ok: true, status: "used_code", balance: await balanceOf(device) });
+        const after = await kv(["INCRBY", "byd:bal:" + device, amount]);
+        return send(200, { ok: true, status: "redeemed", credits: amount, balance: Number(after.result) });
       }
       return send(400, { ok: false, status: "bad_action" });
     }
