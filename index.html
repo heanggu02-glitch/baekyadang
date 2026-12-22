@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://heanggu02-glitch.github.io/baekyadang/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-6">
+<link rel="stylesheet" href="styles.css?v=20261222-7">
 <style>
 .ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
 .ai-modal.open{display:flex;align-items:center;justify-content:center}
@@ -26,18 +26,28 @@
 .ai-modal-foot{padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12);background:#0d1026}
 .ai-modal-foot .row{display:flex;gap:8px;align-items:stretch}.ai-modal-foot input{flex:1 1 auto;min-width:0;width:auto;height:54px;padding:13px 14px;border-radius:12px;border:1px solid rgba(242,217,164,.45);background:#171b36;color:#fff;font-size:16px;box-sizing:border-box}.ai-modal-foot input::placeholder{color:rgba(255,255,255,.55)}.ai-modal-foot #ai-chat-send{flex:0 0 104px;width:104px;margin-top:0;height:54px;white-space:nowrap}
 body.ai-modal-open{overflow:hidden}
-.wonguk-table-wrap{margin:4px 0 2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.wonguk-table{width:100%;min-width:0;border-collapse:collapse;background:#fff;color:#111;border-radius:14px;overflow:hidden;font-size:14px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.wonguk-table th,.wonguk-table td{padding:7px 2px;border-bottom:1px solid #ddd;vertical-align:middle}
-.wonguk-table thead th{background:#e8e8e8;font-size:16px;line-height:1.25}
-.wonguk-table thead th small{display:block;font-size:13px;font-weight:600;color:#333}
-.wonguk-table .day-master{color:#0645d6;font-weight:800}
-.wonguk-table .gz{padding:5px 4px;border-bottom:0}
-.wonguk-table .gz span{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;max-height:92px;margin:0 auto;border:3px solid #111;font-size:clamp(34px,11vw,58px);font-weight:800;line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 3px rgba(0,0,0,.45)}
-.wonguk-table .el-0 span{background:#159947}.wonguk-table .el-1 span{background:#ed1c24}.wonguk-table .el-2 span{background:#f5b301}.wonguk-table .el-3 span{background:#fff;color:#111;text-shadow:none}.wonguk-table .el-4 span{background:#262626}
-.wonguk-table .gz-empty span{background:#f3f3f3;color:#888;border-style:dashed;text-shadow:none;font-size:15px}
-.wonguk-table .elements td{font-size:16px;font-weight:700;letter-spacing:.02em;border-bottom:0}
-.wonguk-table .sals td{font-size:13px;color:#333;border-bottom:0;padding-top:0}
+.wonguk-table-wrap{margin:8px 0 4px;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:18px}
+.wonguk-table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;background:linear-gradient(165deg,rgba(23,27,54,.97),rgba(10,13,32,.99));border:1px solid rgba(217,182,120,.30);color:var(--cream);border-radius:18px;overflow:hidden;font-size:14px;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.34),inset 0 1px 0 rgba(242,217,164,.10)}
+.wonguk-table th,.wonguk-table td{padding:7px 2px;border-bottom:1px solid rgba(217,182,120,.11);vertical-align:middle}
+.wonguk-table th+th,.wonguk-table td+td{border-left:1px solid rgba(217,182,120,.07)}
+.wonguk-table thead th{background:linear-gradient(180deg,rgba(217,182,120,.13),rgba(217,182,120,.045));font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.08em;line-height:1.25;padding:11px 2px 9px}
+.wonguk-table thead th small{display:block;margin-top:2px;font-family:var(--sans);font-size:12px;font-weight:500;letter-spacing:.02em;color:var(--gold)}
+.wonguk-table tbody td{color:#cfd3e6}
+.wonguk-table .day-master{display:inline-block;padding:2px 8px;border:1px solid rgba(217,182,120,.38);border-radius:999px;background:rgba(217,182,120,.10);color:var(--gold-hi);font-weight:700}
+.wonguk-table .gz{padding:6px 5px;border-bottom:0}
+.wonguk-table .gz span{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;max-height:92px;margin:0 auto;border:1px solid;border-radius:14px;font-family:var(--serif);font-size:clamp(34px,11vw,58px);font-weight:700;line-height:1;text-shadow:0 1px 8px rgba(0,0,0,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 6px 16px rgba(0,0,0,.20)}
+.wonguk-table .el-0 span{background:linear-gradient(155deg,rgba(108,192,139,.34),rgba(31,74,53,.46));border-color:rgba(108,192,139,.58);color:#e2f6e7}
+.wonguk-table .el-1 span{background:linear-gradient(155deg,rgba(227,105,95,.36),rgba(94,35,38,.50));border-color:rgba(227,105,95,.60);color:#ffe4dc}
+.wonguk-table .el-2 span{background:linear-gradient(155deg,rgba(217,169,78,.38),rgba(92,64,24,.50));border-color:rgba(217,169,78,.62);color:#fff1d2}
+.wonguk-table .el-3 span{background:linear-gradient(155deg,rgba(205,214,226,.32),rgba(70,82,105,.46));border-color:rgba(205,214,226,.55);color:#f5f8fc}
+.wonguk-table .el-4 span{background:linear-gradient(155deg,rgba(107,155,234,.34),rgba(31,52,96,.52));border-color:rgba(107,155,234,.58);color:#e3edff}
+.wonguk-table .gz-empty span{background:rgba(255,255,255,.025);color:var(--muted-2);border-color:rgba(217,182,120,.26);border-style:dashed;text-shadow:none;font-family:var(--sans);font-size:14px;box-shadow:none}
+.wonguk-table .elements td{padding:11px 4px 8px;background:rgba(217,182,120,.045);color:var(--cream);font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:.07em;border-bottom:0}
+.wonguk-table .sals td{padding:0 4px 11px;background:rgba(217,182,120,.045);font-size:13px;color:var(--muted);border-bottom:0}
+.ai-test-mode{margin:10px 2px 2px;color:var(--muted-2);font-size:12px}
+.ai-test-mode summary{cursor:pointer;opacity:.82;letter-spacing:.01em}
+.ai-test-mode[open]{padding:10px 12px;border:1px solid var(--line-soft);border-radius:14px;background:rgba(255,255,255,.025)}
+.ai-test-mode[open] summary{color:var(--muted)}
 </style>
 </head>
 <body data-view="home">
@@ -134,8 +144,8 @@ body.ai-modal-open{overflow:hidden}
         <button id="ai-wonguk-btn" class="cta" type="button">원국 계산하기</button>
         <div id="ai-wonguk" aria-live="polite"></div>
       </div>
-      <details id="ai-key-details" style="margin:12px 0">
-        <summary>테스트 모드: 내 Gemini API 키로 바로 사용하기</summary>
+      <details id="ai-key-details" class="ai-test-mode" data-hide-when-server-ready="true">
+        <summary>테스트 연결 설정</summary>
         <p style="opacity:.8;font-size:13px">입력한 키는 이 기기 브라우저 localStorage에만 저장되고 백야당 서버로 전송되지 않습니다. 공개 운영 서버가 연결되면 키 없이 사용할 수 있습니다.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="ai-api-key" type="password" placeholder="Gemini API 키" autocomplete="off" style="flex:1;min-width:200px;padding:12px;border-radius:12px;border:1px solid #444;background:#11142a;color:#fff">
@@ -274,12 +284,12 @@ body.ai-modal-open{overflow:hidden}
 
 <!-- 토스페이먼츠 결제창 SDK v2 (standard) — 결제를 쓰지 않으면 없어도 화면은 그대로 동작합니다 -->
 <script src="https://js.tosspayments.com/v2/standard"></script>
-<script src="config.js?v=20261222-6"></script>
-<script src="data.js?v=20261222-6"></script>
-<script src="engine.js?v=20261222-6"></script>
-<script src="reading.js?v=20261222-6"></script>
-<script src="catalog.js?v=20261222-6"></script>
-<script src="app.js?v=20261222-6"></script>
+<script src="config.js?v=20261222-7"></script>
+<script src="data.js?v=20261222-7"></script>
+<script src="engine.js?v=20261222-7"></script>
+<script src="reading.js?v=20261222-7"></script>
+<script src="catalog.js?v=20261222-7"></script>
+<script src="app.js?v=20261222-7"></script>
 <script>
 /* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
 (function () {
@@ -404,7 +414,7 @@ body.ai-modal-open{overflow:hidden}
       try{ answer=await askServer(q); }
       catch(serverErr){
         var key=store.get('byd_gemini_key');
-        if(!key){ var det=document.getElementById('ai-key-details'); if(det) det.open=true; throw new Error('아직 AI 서버가 연결되지 않아 답을 만들 수 없습니다. 아래 테스트 모드에 Gemini API 키를 입력하고 저장한 뒤 다시 질문해 주세요. 키는 이 기기에만 저장됩니다.'); }
+        if(!key){ var det=document.getElementById('ai-key-details'); if(det) det.open=true; throw new Error('아직 AI 서버가 연결되지 않아 답을 만들 수 없습니다. 아래 테스트 연결 설정에 Gemini API 키를 입력하고 저장한 뒤 다시 질문해 주세요. 키는 이 기기에만 저장됩니다.'); }
         answer=await askGemini(q,key);
       }
       wait.childNodes[1].textContent=answer;
