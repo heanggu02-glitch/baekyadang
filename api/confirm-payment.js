@@ -19,9 +19,9 @@ const ORDER_PREFIX = "BYD-";           // app.js newOrderId() 와 같은 접두�
 const ORDER_RE = /^[A-Za-z0-9\-_=]{6,64}$/;
 
 /* 가격표 — catalog.js 의 판매가와 같아야 합니다.
-   클라이언트가 amount 를 조작해 100원으로 결제를 승인받는 일을 막습니다.
+   클라이언트가 amount 를 조작해 낮은 금액으로 결제를 승인받는 일을 막습니다.
    상품 가격을 바꾸면 이 목록도 함께 바꾸세요. (묶음: b2 / b3 / all) */
-const ALLOWED_AMOUNTS = new Set([14900, 15900, 26000, 37000, 79000]);
+const ALLOWED_AMOUNTS = new Set([1000, 3000, 3900, 4900, 5000, 7900, 9900, 11900, 24900, 9000, 12000, 17500, 25000]);
 
 const DEFAULT_ORIGINS = [
   "https://heanggu02-glitch.github.io",
