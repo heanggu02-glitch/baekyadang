@@ -53,8 +53,8 @@ window.BYD_CONFIG = {
   grobleUrls: {
     "love-mini": "https://www.groble.im/products/HRPNMr",
     "dawn-mini": "https://www.groble.im/products/cjhSev",
-    classic: "https://www.groble.im/products/HR8xMr",
-    question: "https://www.groble.im/products/cjGBev",
+    classic: "https://www.groble.im/payment/GkeeC9",
+    question: "https://www.groble.im/payment/RtgNzG",
     love: "https://www.groble.im/products/95hTRh",
     dawn: "https://www.groble.im/products/FHXQYD",
     timing: "https://www.groble.im/products/QZWdnF",
@@ -65,6 +65,15 @@ window.BYD_CONFIG = {
     b2: "https://www.groble.im/products/JWwZkR",
     b3: "https://www.groble.im/products/CFeqEY",
     all: "https://www.groble.im/products/BVtnKG"
+  },
+  /* 그로블 결제창 (2026-12-22): ref 파라미터로 구매자 매칭·자동 충전. 크레딧 5단계+총운 */
+  groblePaymentUrls: {
+    credit10: "https://www.groble.im/payment/RtgNzG",
+    credit20: "https://www.groble.im/payment/8NL47f",
+    credit30: "https://www.groble.im/payment/h4RHft",
+    credit50: "https://www.groble.im/payment/HRq2Mr",
+    credit100: "https://www.groble.im/payment/Wsn2vT",
+    classic: "https://www.groble.im/payment/GkeeC9"
   },
   grobleMarketUrl: "https://www.groble.im/baekyadang",
   /* AI 크레딧 코드: { "<sha256 hex>": 크레딧개수 } — 그로블 주문 확인 후 구매자에게 코드를 보내고, 해시만 여기에 추가해 배포하세요. 평문 코드는 저장소에 적지 마세요. */

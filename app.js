@@ -1465,7 +1465,11 @@
     openSheet('<h3 id="sheet-title">' + ESC(a.name) + '</h3>' +
       '<p class="sub2">' + ESC(a.note) + ' · ' + won(a.price) + '</p>' +
       '<div class="policy-box"><b>이용 방법</b><p>결제 후 그로블 메시지로 궁금한 점을 보내 주세요. 열람한 비책과 같은 명부 기준으로 답을 적어 드립니다. 확정적 예언이나 의료·법률·투자 판단은 하지 않습니다.</p></div>' +
-      '<a class="cta" href="https://www.groble.im/products/cjGBev" target="_blank" rel="noopener">그로블에서 크레딧 구매하기</a>' +
+      '<a class="cta groble-credit-buy" href="https://www.groble.im/payment/RtgNzG" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">크레딧 10개 구매하기 · 5,000원</a>' +
+      '<a class="cta groble-credit-buy" href="https://www.groble.im/payment/8NL47f" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">크레딧 20개 구매하기 · 9,000원</a>' +
+      '<a class="cta groble-credit-buy" href="https://www.groble.im/payment/h4RHft" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">크레딧 30개 구매하기 · 12,000원</a>' +
+      '<a class="cta groble-credit-buy" href="https://www.groble.im/payment/HRq2Mr" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">크레딧 50개 구매하기 · 17,500원</a>' +
+      '<a class="cta groble-credit-buy" href="https://www.groble.im/payment/Wsn2vT" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px">크레딧 100개 구매하기 · 25,000원</a>' +
       '<button class="cancel" data-close>닫기</button>');
     $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   }

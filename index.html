@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://heanggu02-glitch.github.io/baekyadang/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-11">
+<link rel="stylesheet" href="styles.css?v=20261222-12">
 <style>
 .ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
 .ai-modal.open{display:flex;align-items:center;justify-content:center}
@@ -160,7 +160,7 @@ body.ai-modal-open{overflow:hidden}
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="ai-credit-input" type="text" placeholder="크레딧 코드" autocomplete="off" style="flex:1;min-width:160px;padding:12px;border-radius:12px;border:1px solid #444;background:#11142a;color:#fff">
           <button id="ai-credit-apply" class="cta" type="button">충전하기</button>
-          <a class="cta groble-credit-buy" href="https://www.groble.im/products/cjGBev" target="_blank" rel="noopener" style="text-align:center">크레딧 구매</a>
+          <a class="cta groble-credit-buy" href="https://www.groble.im/payment/RtgNzG" target="_blank" rel="noopener" style="text-align:center">크레딧 10개 구매 · 5,000원</a>
         </div>
         <p id="ai-credit-state" style="opacity:.8;font-size:13px"></p>
       </details>
@@ -191,7 +191,11 @@ body.ai-modal-open{overflow:hidden}
         <div><b>100개 · 25,000원</b>개당 250원 · 50% 할인 · 정가 50,000원 · 최대 한정</div>
       </div>
       <p style="opacity:.8;font-size:13px;margin-top:10px">총운 리포트 5,000원 결제 시 AI 대화 크레딧 10개가 포함됩니다. 크레딧만 따로 구매할 수도 있습니다. 그로블에서 결제하면 이 페이지로 돌아왔을 때 크레딧이 자동으로 충전됩니다. 미사용 크레딧은 전액 환불, 일부 사용 시 남은 크레딧 가치만큼 환불됩니다.</p>
-      <a class="cta groble-credit-buy" href="https://www.groble.im/products/cjGBev" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">그로블에서 크레딧 구매하기</a>
+      <a class="cta groble-credit-buy" href="https://www.groble.im/payment/RtgNzG" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">크레딧 10개 구매하기 · 5,000원</a>
+      <a class="cta groble-credit-buy" href="https://www.groble.im/payment/8NL47f" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">크레딧 20개 구매하기 · 9,000원</a>
+      <a class="cta groble-credit-buy" href="https://www.groble.im/payment/h4RHft" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">크레딧 30개 구매하기 · 12,000원</a>
+      <a class="cta groble-credit-buy" href="https://www.groble.im/payment/HRq2Mr" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">크레딧 50개 구매하기 · 17,500원</a>
+      <a class="cta groble-credit-buy" href="https://www.groble.im/payment/Wsn2vT" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:12px">크레딧 100개 구매하기 · 25,000원</a>
     </section>
 
     <section class="section">
@@ -295,12 +299,12 @@ body.ai-modal-open{overflow:hidden}
 
 <!-- 토스페이먼츠 결제창 SDK v2 (standard) — 결제를 쓰지 않으면 없어도 화면은 그대로 동작합니다 -->
 <script src="https://js.tosspayments.com/v2/standard"></script>
-<script src="config.js?v=20261222-11"></script>
-<script src="data.js?v=20261222-11"></script>
-<script src="engine.js?v=20261222-11"></script>
-<script src="reading.js?v=20261222-11"></script>
-<script src="catalog.js?v=20261222-11"></script>
-<script src="app.js?v=20261222-11"></script>
+<script src="config.js?v=20261222-12"></script>
+<script src="data.js?v=20261222-12"></script>
+<script src="engine.js?v=20261222-12"></script>
+<script src="reading.js?v=20261222-12"></script>
+<script src="catalog.js?v=20261222-12"></script>
+<script src="app.js?v=20261222-12"></script>
 <script>
 /* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
 (function () {
@@ -341,7 +345,7 @@ body.ai-modal-open{overflow:hidden}
   function balance(){ bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함'; }
   // Groble auto-charge: attach a random sellerReference, claim once after payment.
   function newRef(){ var a=new Uint8Array(18); (window.crypto||{}).getRandomValues?a&&crypto.getRandomValues(a):a.forEach(function(_,i){a[i]=Math.random()*256}); return 'byd_'+Array.from(a).map(function(b){return b.toString(16).padStart(2,'0')}).join(''); }
-  document.querySelectorAll('.groble-credit-buy').forEach(function(a){ a.addEventListener('click',function(){ var ref=newRef(); store.set('byd_credit_ref',ref); try{ var u=new URL(a.href); u.searchParams.set('ref',ref); a.href=u.toString(); }catch(e){} }); });
+  document.addEventListener('click',function(e){ var a=e.target.closest?e.target.closest('a.groble-credit-buy, a#btn-groble'):null; if(!a||a.href.indexOf('groble.im/payment/')<0) return; var ref=newRef(); store.set('byd_credit_ref',ref); try{ var u=new URL(a.href); u.searchParams.set('ref',ref); a.href=u.toString(); }catch(err){} });
   var claiming=false;
   async function claimCredit(){ var ref=store.get('byd_credit_ref'); if(!ref||claiming) return; claiming=true;
     try{ var r=await fetch('https://baekyadang.vercel.app/api/credit-claim?ref='+encodeURIComponent(ref)); var d=await r.json();
