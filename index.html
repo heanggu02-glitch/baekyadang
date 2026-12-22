@@ -14,6 +14,19 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css?v=20261213-8">
+<style>
+.ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
+.ai-modal.open{display:flex;align-items:center;justify-content:center}
+.ai-modal-panel{width:min(680px,100vw);height:min(860px,100dvh);background:#0a0d20;color:#fff;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+@media(min-width:700px){.ai-modal-panel{height:min(860px,92dvh);border-radius:24px;overflow:hidden;border:1px solid rgba(242,217,164,.28)}}
+.ai-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.12);background:#0d1026}
+.ai-modal-head b{font-size:18px}.ai-modal-head small{display:block;opacity:.72;margin-top:2px}
+.ai-modal-close{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:#171b36;color:#fff;font-size:22px;cursor:pointer}
+.ai-modal-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px;overscroll-behavior:contain}
+.ai-modal-foot{padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12);background:#0d1026}
+.ai-modal-foot .row{display:flex;gap:8px}.ai-modal-foot input{flex:1;min-width:0;padding:13px;border-radius:12px;border:1px solid #444;background:#11142a;color:#fff}
+body.ai-modal-open{overflow:hidden}
+</style>
 </head>
 <body data-view="home">
 <div class="pay-banner" id="pay-banner" role="status" hidden></div>
@@ -90,6 +103,18 @@
           생년월일시를 적으면 원국을 계산해 그 정보를 놓고 대화하듯 답합니다. 첫 질문 1개는 무료 체험입니다.
         </div>
       </div>
+      <button id="ai-chat-open" class="cta" type="button" style="width:100%;margin-top:12px">AI 대화 창 열기</button>
+      <p style="opacity:.75;font-size:13px;margin-top:10px">버튼을 누르면 별도 대화 창이 열리고, 그 안에서 원국 입력부터 질문·답변까지 진행합니다.</p>
+    </section>
+
+    <div class="ai-modal" id="ai-chat-modal" role="dialog" aria-modal="true" aria-labelledby="ai-chat-title" hidden>
+      <div class="ai-modal-panel">
+        <div class="ai-modal-head">
+          <div><b id="ai-chat-title">백야당 AI 대화</b><small>원국을 놓고 대화하듯 답합니다 · 첫 질문 1개 무료</small></div>
+          <button class="ai-modal-close" id="ai-chat-close" type="button" aria-label="AI 대화 창 닫기">×</button>
+        </div>
+        <div class="ai-modal-body" id="ai-chat-scroll">
+      <p id="ai-chat-balance" style="margin-top:10px">무료 체험 1개 남음 · 잔여 크레딧 1개 · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함</p>
       <div style="display:grid;gap:8px;margin:12px 0">
         <label>생년월일 <input id="ai-birth-date" type="date" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"></label>
         <label>태어난 시각 <input id="ai-birth-time" type="time" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"> <span style="opacity:.75;font-size:13px">모르면 비워 두세요</span></label>
@@ -110,13 +135,16 @@
       <div id="ai-chat-log" aria-live="polite" style="display:grid;gap:8px;margin:12px 0">
         <div class="bubble"><span class="who">백야당 AI</span>안녕하세요. 원국을 계산한 뒤 궁금한 것을 물어보세요. 첫 질문 1개는 무료 체험입니다.</div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="ai-chat-input" type="text" placeholder="예: 올해 이직해도 될까요?" style="flex:1;min-width:200px;padding:12px;border-radius:12px;border:1px solid #444;background:#11142a;color:#fff">
-        <button id="ai-chat-send" class="cta" type="button">질문하기</button>
+          <p style="opacity:.75;font-size:13px">사주는 참고 자료이며 미래를 확정하지 않습니다. 테스트 모드에서는 크레딧 차감 표시만 하며 실제 결제 연동은 아직입니다.</p>
+        </div>
+        <div class="ai-modal-foot">
+          <div class="row">
+            <input id="ai-chat-input" type="text" placeholder="예: 올해 이직해도 될까요?">
+            <button id="ai-chat-send" class="cta" type="button">질문하기</button>
+          </div>
+        </div>
       </div>
-      <p id="ai-chat-balance" style="margin-top:10px">무료 체험 1개 남음 · 잔여 크레딧 1개 · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함</p>
-      <p style="opacity:.75;font-size:13px">사주는 참고 자료이며 미래를 확정하지 않습니다. 테스트 모드에서는 크레딧 차감 표시만 하며 실제 결제 연동은 아직입니다.</p>
-    </section>
+    </div>
 
     <section class="section" id="credit-price">
       <div class="section-head">
@@ -277,7 +305,14 @@
   var keyInput=document.getElementById('ai-api-key'), keyState=document.getElementById('ai-key-state');
   var SYSTEM='너는 백야당의 사주 상담 AI다. 따뜻하고 차분한 존댓말로, 제공된 원국 맥락을 근거로 답한다. 미래를 확정 예언하지 않고, 의료·투자·법률 확정 조언은 하지 않는다. 사주는 참고 자료이며 미래를 확정하지 않는다. 답변은 500자 이내로 핵심 구조, 시기, 실천 순서로 간결하게 쓴다.';
   function balance(){ bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함 · 테스트 모드는 차감 표시만, 실제 결제 연동은 아직입니다'; }
-  function add(who,text){ var d=document.createElement('div'); d.className='bubble'; d.innerHTML='<span class="who"></span>'; d.querySelector('.who').textContent=who; d.appendChild(document.createTextNode(text)); log.appendChild(d); return d; }
+  function add(who,text){ var d=document.createElement('div'); d.className='bubble'; d.innerHTML='<span class="who"></span>'; d.querySelector('.who').textContent=who; d.appendChild(document.createTextNode(text)); log.appendChild(d); var sc=document.getElementById('ai-chat-scroll'); if(sc) sc.scrollTop=sc.scrollHeight; return d; }
+  var modal=document.getElementById('ai-chat-modal');
+  function openModal(){ modal.hidden=false; modal.classList.add('open'); document.body.classList.add('ai-modal-open'); setTimeout(function(){ var d=document.getElementById('ai-birth-date'); if(d&&!d.value) d.focus(); else input.focus(); },50); }
+  function closeModal(){ modal.classList.remove('open'); modal.hidden=true; document.body.classList.remove('ai-modal-open'); document.getElementById('ai-chat-open').focus(); }
+  document.getElementById('ai-chat-open').addEventListener('click',openModal);
+  document.getElementById('ai-chat-close').addEventListener('click',closeModal);
+  modal.addEventListener('click',function(e){ if(e.target===modal) closeModal(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&modal.classList.contains('open')) closeModal(); });
   function keyStateUpdate(){ keyState.textContent=localStorage.getItem('byd_gemini_key')?'내 기기에 키가 저장되어 있습니다.':'저장된 키가 없습니다.'; }
   document.getElementById('ai-key-save').addEventListener('click',function(){ var k=keyInput.value.trim(); if(!k) return; localStorage.setItem('byd_gemini_key',k); keyInput.value=''; keyStateUpdate(); add('백야당 AI','테스트 키를 내 기기에만 저장했습니다. 이제 질문해 보세요.'); });
   document.getElementById('ai-key-clear').addEventListener('click',function(){ localStorage.removeItem('byd_gemini_key'); keyStateUpdate(); });
