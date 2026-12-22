@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://heanggu02-glitch.github.io/baekyadang/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-4">
+<link rel="stylesheet" href="styles.css?v=20261222-5">
 <style>
 .ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
 .ai-modal.open{display:flex;align-items:center;justify-content:center}
@@ -116,8 +116,8 @@ body.ai-modal-open{overflow:hidden}
         <div class="ai-modal-body" id="ai-chat-scroll">
       <p id="ai-chat-balance" style="margin-top:10px">무료 체험 1개 남음 · 잔여 크레딧 1개 · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함</p>
       <div style="display:grid;gap:8px;margin:12px 0">
-        <label>생년월일 <input id="ai-birth-date" type="date" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"></label>
-        <label>태어난 시각 <input id="ai-birth-time" type="time" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"> <span style="opacity:.75;font-size:13px">모르면 비워 두세요</span></label>
+        <label>생년월일 <span style="display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;margin-top:6px"><select id="ai-birth-year" aria-label="태어난 해" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"></select><select id="ai-birth-month" aria-label="태어난 달" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"></select><select id="ai-birth-day" aria-label="태어난 날" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"></select></span></label>
+        <label>태어난 시각 <select id="ai-birth-time" aria-label="태어난 시각" style="display:block;width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"><option value="unknown">모름</option><option value="0:30">23:30 ~ 01:29</option><option value="2:30">01:30 ~ 03:29</option><option value="4:30">03:30 ~ 05:29</option><option value="6:30">05:30 ~ 07:29</option><option value="8:30">07:30 ~ 09:29</option><option value="10:30">09:30 ~ 11:29</option><option value="12:30">11:30 ~ 13:29</option><option value="14:30">13:30 ~ 15:29</option><option value="16:30">15:30 ~ 17:29</option><option value="18:30">17:30 ~ 19:29</option><option value="20:30">19:30 ~ 21:29</option><option value="22:30">21:30 ~ 23:29</option></select></label>
         <label>성별 <select id="ai-gender" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"><option value="f">여성</option><option value="m">남성</option></select></label>
         <button id="ai-wonguk-btn" class="cta" type="button">원국 계산하기</button>
         <p id="ai-wonguk" style="opacity:.9"></p>
@@ -262,12 +262,12 @@ body.ai-modal-open{overflow:hidden}
 
 <!-- 토스페이먼츠 결제창 SDK v2 (standard) — 결제를 쓰지 않으면 없어도 화면은 그대로 동작합니다 -->
 <script src="https://js.tosspayments.com/v2/standard"></script>
-<script src="config.js?v=20261222-4"></script>
-<script src="data.js?v=20261222-4"></script>
-<script src="engine.js?v=20261222-4"></script>
-<script src="reading.js?v=20261222-4"></script>
-<script src="catalog.js?v=20261222-4"></script>
-<script src="app.js?v=20261222-4"></script>
+<script src="config.js?v=20261222-5"></script>
+<script src="data.js?v=20261222-5"></script>
+<script src="engine.js?v=20261222-5"></script>
+<script src="reading.js?v=20261222-5"></script>
+<script src="catalog.js?v=20261222-5"></script>
+<script src="app.js?v=20261222-5"></script>
 <script>
 /* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
 (function () {
@@ -308,7 +308,12 @@ body.ai-modal-open{overflow:hidden}
   function balance(){ bal.textContent=(left>0?'잔여 크레딧 '+left+'개':'잔여 크레딧 0개')+' · 질문 1개당 크레딧 1개 차감 · 총운 5,000원 결제 시 크레딧 10개 포함 · 테스트 모드는 차감 표시만, 실제 결제 연동은 아직입니다'; }
   function add(who,text){ var d=document.createElement('div'); d.className='bubble'; d.innerHTML='<span class="who"></span>'; d.querySelector('.who').textContent=who; d.appendChild(document.createTextNode(text)); log.appendChild(d); var sc=document.getElementById('ai-chat-scroll'); if(sc) sc.scrollTop=sc.scrollHeight; return d; }
   var modal=document.getElementById('ai-chat-modal'); if(modal&&modal.parentNode!==document.body) document.body.appendChild(modal);
-  function openModal(){ modal.hidden=false; modal.classList.add('open'); document.body.classList.add('ai-modal-open'); setTimeout(function(){ var d=document.getElementById('ai-birth-date'); if(d&&!d.value) d.focus(); else input.focus(); },50); }
+  var aiYear=document.getElementById('ai-birth-year'), aiMonth=document.getElementById('ai-birth-month'), aiDay=document.getElementById('ai-birth-day');
+  function pad2(n){ return (n<10?'0':'')+n; }
+  function fillAiDays(){ var y=+aiYear.value||2000,m=+aiMonth.value||1,n=new Date(y,m,0).getDate(),prev=aiDay.value,h='<option value="">--</option>'; for(var d=1;d<=n;d++) h+='<option value="'+d+'">'+pad2(d)+'</option>'; aiDay.innerHTML=h; aiDay.value=prev?String(Math.min(+prev,n)):''; }
+  (function(){ var h='<option value="">----</option>'; for(var y=new Date().getFullYear();y>=1930;y--) h+='<option value="'+y+'">'+y+'</option>'; aiYear.innerHTML=h; h='<option value="">--</option>'; for(var m=1;m<=12;m++) h+='<option value="'+m+'">'+pad2(m)+'</option>'; aiMonth.innerHTML=h; fillAiDays(); aiYear.addEventListener('change',fillAiDays); aiMonth.addEventListener('change',fillAiDays); })();
+  function aiBirthDateValue(){ return (aiYear.value&&aiMonth.value&&aiDay.value)?aiYear.value+'-'+pad2(+aiMonth.value)+'-'+pad2(+aiDay.value):''; }
+  function openModal(){ modal.hidden=false; modal.classList.add('open'); document.body.classList.add('ai-modal-open'); setTimeout(function(){ if(!aiBirthDateValue()) aiYear.focus(); else input.focus(); },50); }
   function closeModal(){ modal.classList.remove('open'); modal.hidden=true; document.body.classList.remove('ai-modal-open'); document.getElementById('ai-chat-open').focus(); }
   document.getElementById('ai-chat-open').addEventListener('click',openModal);
   document.getElementById('ai-chat-close').addEventListener('click',closeModal);
@@ -318,9 +323,9 @@ body.ai-modal-open{overflow:hidden}
   document.getElementById('ai-key-save').addEventListener('click',function(){ var k=keyInput.value.trim(); if(!k) return; store.set('byd_gemini_key',k); keyInput.value=''; keyStateUpdate(); add('백야당 AI','테스트 키를 내 기기에만 저장했습니다. 이제 질문해 보세요.'); });
   document.getElementById('ai-key-clear').addEventListener('click',function(){ store.del('byd_gemini_key'); keyStateUpdate(); });
   document.getElementById('ai-wonguk-btn').addEventListener('click',function(){
-    var dv=document.getElementById('ai-birth-date').value, tv=document.getElementById('ai-birth-time').value;
+    var dv=aiBirthDateValue(), tv=document.getElementById('ai-birth-time').value;
     if(!dv){ add('백야당 AI','생년월일을 먼저 적어 주세요.'); return; }
-    var a=dv.split('-').map(Number), unknown=!tv, h=unknown?12:Number(tv.split(':')[0]), mi=unknown?0:Number(tv.split(':')[1]);
+    var a=dv.split('-').map(Number), unknown=(tv==='unknown'), h=unknown?12:Number(tv.split(':')[0]), mi=unknown?0:Number(tv.split(':')[1]);
     try{
       var r=window.WHD.compute({y:a[0],m:a[1],d:a[2],h:h,mi:mi,unknownTime:unknown,gender:document.getElementById('ai-gender').value});
       function gz(p){ return p?window.WHD.STEM[p.stem]+window.WHD.BRANCH[p.branch]+'('+window.WHD.KO_STEM[p.stem]+window.WHD.KO_BRANCH[p.branch]+')':'시주 없음'; }
@@ -356,8 +361,8 @@ body.ai-modal-open{overflow:hidden}
   }
   document.getElementById('ai-chat-send').addEventListener('click',async function(){
     var q=input.value.trim(); if(!q) return;
-    if(!context && document.getElementById('ai-birth-date').value){ document.getElementById('ai-wonguk-btn').click(); }
-    if(!context){ add('백야당 AI','먼저 생년월일을 적어 주세요. 적으신 뒤 다시 질문하면 원국을 자동으로 계산합니다.'); document.getElementById('ai-birth-date').focus(); return; }
+    if(!context && aiBirthDateValue()){ document.getElementById('ai-wonguk-btn').click(); }
+    if(!context){ add('백야당 AI','먼저 생년월일을 적어 주세요. 적으신 뒤 다시 질문하면 원국을 자동으로 계산합니다.'); aiYear.focus(); return; }
     if(left<=0){ add('백야당 AI','잔여 크레딧이 없어요. 총운 5,000원 결제 시 크레딧 10개가 포함되고, 크레딧만 따로 구매할 수도 있습니다. 테스트에서는 크레딧을 다시 채우는 결제 연동이 아직 없습니다.'); return; }
     add('나',q); input.value='';
     var sendBtn=document.getElementById('ai-chat-send'); sendBtn.disabled=true; sendBtn.textContent='답변 중…';

@@ -504,9 +504,7 @@
               '<select class="input" id="f-month" aria-label="태어난 달"></select>' +
               '<select class="input" id="f-day" aria-label="태어난 날"></select></div></div>' +
           '<div class="field"><div class="label">태어난 시각 <span>모르면 비워 두게</span></div>' +
-            '<div class="row time" id="time-row"><select class="input" id="f-hour" aria-label="태어난 시"></select>' +
-              '<select class="input" id="f-min" aria-label="태어난 분"></select></div>' +
-            '<label class="check"><input type="checkbox" id="f-unknown"' + (saved.unknownTime ? " checked" : "") + '> 태어난 시각을 모르네</label></div>' +
+            '<div class="row time" id="time-row" style="grid-template-columns:1fr"><select class="input" id="f-hour" aria-label="태어난 시각"></select></div></div>' +
           '<div class="field"><div class="label">성별 <span>대운의 방향을 가르네</span></div>' +
             '<div class="seg" id="seg-gender">' +
               '<button type="button" data-g="m" aria-pressed="' + (state.gender !== "f") + '">남</button>' +
@@ -543,9 +541,7 @@
             '<select class="input" id="p-month" aria-label="상대 태어난 달"></select>' +
             '<select class="input" id="p-day" aria-label="상대 태어난 날"></select></div></div>' +
         '<div class="field"><div class="label">상대 시각 <span>모르면 비워 두게</span></div>' +
-          '<div class="row time" id="p-time-row"><select class="input" id="p-hour" aria-label="상대 태어난 시"></select>' +
-            '<select class="input" id="p-min" aria-label="상대 태어난 분"></select></div>' +
-          '<label class="check"><input type="checkbox" id="p-unknown"' + (sv.unknownTime ? " checked" : "") + '> 상대 시각을 모르네</label></div>' +
+          '<div class="row time" id="p-time-row" style="grid-template-columns:1fr"><select class="input" id="p-hour" aria-label="상대 태어난 시각"></select></div></div>' +
         '<div class="field"><div class="label">상대 성별</div><div class="seg" id="seg-pgender">' +
           '<button type="button" data-pg="m" aria-pressed="' + (sv.gender !== "f") + '">남</button>' +
           '<button type="button" data-pg="f" aria-pressed="' + (sv.gender === "f") + '">여</button></div></div>' +
@@ -555,17 +551,17 @@
   function buildDateSelects(saved) {
     var sv = saved || {};
     var y = $("#f-year"), m = $("#f-month"), d = $("#f-day");
-    var html = '<option value="">연도 선택</option>';
-    for (var yy = NOW.getFullYear(); yy >= 1930; yy--) html += '<option value="' + yy + '">' + yy + '년</option>';
+    var html = '<option value="">----</option>';
+    for (var yy = NOW.getFullYear(); yy >= 1930; yy--) html += '<option value="' + yy + '">' + yy + '</option>';
     y.innerHTML = html;
-    html = '<option value="">월</option>';
-    for (var mm = 1; mm <= 12; mm++) html += '<option value="' + mm + '">' + mm + '월</option>';
+    html = '<option value="">--</option>';
+    for (var mm = 1; mm <= 12; mm++) html += '<option value="' + mm + '">' + (mm < 10 ? '0' + mm : mm) + '</option>';
     m.innerHTML = html;
     function fillDays(keep) {
       var yyVal = +y.value || 2000, mmVal = +m.value || 1;
       var n = new Date(yyVal, mmVal, 0).getDate();
-      var prev = keep || d.value || "", h = '<option value="">일</option>';
-      for (var dd = 1; dd <= n; dd++) h += '<option value="' + dd + '">' + dd + '일</option>';
+      var prev = keep || d.value || "", h = '<option value="">--</option>';
+      for (var dd = 1; dd <= n; dd++) h += '<option value="' + dd + '">' + (dd < 10 ? '0' + dd : dd) + '</option>';
       d.innerHTML = h;
       d.value = prev ? String(Math.min(+prev, n)) : "";
     }
@@ -575,20 +571,9 @@
     m.value = sv.m ? String(sv.m) : "";
     fillDays(sv.d ? String(sv.d) : "");
 
-    var hSel = $("#f-hour"), miSel = $("#f-min");
-    html = "";
-    for (var h = 0; h < 24; h++) {
-      var label = h + "시";
-      if (h === 0) label = "子 00시"; else if (h === 12) label = "午 12시";
-      html += '<option value="' + h + '">' + label + '</option>';
-    }
-    hSel.innerHTML = html;
-    html = "";
-    for (var mi = 0; mi < 60; mi += 5) html += '<option value="' + mi + '">' + (mi < 10 ? "0" + mi : mi) + "분</option>";
-    miSel.innerHTML = html;
-    hSel.value = sv.h != null ? sv.h : 12;
-    miSel.value = sv.mi != null ? sv.mi : 0;
-    if (sv.unknownTime) $("#time-row").style.display = "none";
+    var hSel = $("#f-hour");
+    hSel.innerHTML = htmlTimeRanges();
+    hSel.value = timeRangeValue(sv);
 
     // 상대
     var py = $("#p-year");
@@ -598,20 +583,35 @@
     $("#p-month").innerHTML = htmlMonths();
     py.value = psv.y || 1993; fillPartnerDays(psv.d || 1); $("#p-month").value = psv.m || 1;
     fillPartnerDays(psv.d || 1); $("#p-month").value = psv.m || 1; $("#p-day").value = psv.d || 1;
-    $("#p-hour").innerHTML = hSel.innerHTML; $("#p-min").innerHTML = miSel.innerHTML;
-    $("#p-hour").value = psv.h != null ? psv.h : 12;
-    $("#p-min").value = psv.mi != null ? psv.mi : 0;
-    if (psv.unknownTime) $("#p-time-row").style.display = "none";
+    $("#p-hour").innerHTML = hSel.innerHTML;
+    $("#p-hour").value = timeRangeValue(psv);
     py.addEventListener("change", function () { fillPartnerDays(); });
     $("#p-month").addEventListener("change", function () { fillPartnerDays(); });
   }
-  function htmlYears() { var h = ""; for (var y = NOW.getFullYear(); y >= 1930; y--) h += '<option value="' + y + '">' + y + '년</option>'; return h; }
-  function htmlMonths() { var h = ""; for (var m = 1; m <= 12; m++) h += '<option value="' + m + '">' + m + '월</option>'; return h; }
+  function htmlYears() { var h = ""; for (var y = NOW.getFullYear(); y >= 1930; y--) h += '<option value="' + y + '">' + y + '</option>'; return h; }
+  function htmlMonths() { var h = ""; for (var m = 1; m <= 12; m++) h += '<option value="' + m + '">' + (m < 10 ? '0' + m : m) + '</option>'; return h; }
   function fillPartnerDays(keep) {
     var y = +$("#p-year").value, m = +$("#p-month").value;
     var n = new Date(y, m, 0).getDate(), prev = keep || +$("#p-day").value || 1, h = "";
-    for (var d = 1; d <= n; d++) h += '<option value="' + d + '">' + d + '일</option>';
+    for (var d = 1; d <= n; d++) h += '<option value="' + d + '">' + (d < 10 ? '0' + d : d) + '</option>';
     $("#p-day").innerHTML = h; $("#p-day").value = Math.min(prev, n);
+  }
+
+  function htmlTimeRanges() {
+    var ranges = ["23:30 ~ 01:29", "01:30 ~ 03:29", "03:30 ~ 05:29", "05:30 ~ 07:29", "07:30 ~ 09:29", "09:30 ~ 11:29", "11:30 ~ 13:29", "13:30 ~ 15:29", "15:30 ~ 17:29", "17:30 ~ 19:29", "19:30 ~ 21:29", "21:30 ~ 23:29"];
+    var h = '<option value="unknown">모름</option>';
+    for (var i = 0; i < ranges.length; i++) h += '<option value="' + ((i * 2) % 24) + ':30">' + ranges[i] + '</option>';
+    return h;
+  }
+  function timeRangeValue(sv) {
+    if (!sv || sv.unknownTime || sv.h == null) return "unknown";
+    var mins = ((+sv.h || 0) * 60 + (+sv.mi || 0) + 30) % 1440;
+    return (Math.floor(mins / 120) * 2) + ":30";
+  }
+  function readTimeRange(sel) {
+    if (!sel || sel.value === "unknown") return { h: 12, mi: 0, unknownTime: true };
+    var a = sel.value.split(":");
+    return { h: +a[0], mi: +a[1], unknownTime: false };
   }
 
   function bindForm(p) {
@@ -628,9 +628,6 @@
         state.gender = b.getAttribute("data-g");
         $$("#seg-gender button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       });
-    });
-    $("#f-unknown").addEventListener("change", function () {
-      $("#time-row").style.display = this.checked ? "none" : "grid";
     });
     var pt = $(".partner-box .pt");
     if (pt && !needsPartner(p.id)) {
@@ -650,8 +647,6 @@
         $$("#seg-pgender button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
       });
     });
-    var pUnk = $("#p-unknown");
-    if (pUnk) pUnk.addEventListener("change", function () { $("#p-time-row").style.display = this.checked ? "none" : "grid"; });
     var concern = $("#f-concern");
     concern.addEventListener("input", function () { $("#concern-cnt").textContent = concern.value.length + "/200"; });
     $("#birth-form").addEventListener("submit", onSubmit);
@@ -679,14 +674,15 @@
 
   /* ---------- 계산 ---------- */
   function readForm() {
+    var t = readTimeRange($("#f-hour"));
     return {
       name: $("#f-name").value.trim(),
       calendar: state.cal,
       leap: $("#f-leap").checked,
       y: +$("#f-year").value, m: +$("#f-month").value, d: +$("#f-day").value,
-      h: $("#f-unknown").checked ? 12 : +$("#f-hour").value,
-      mi: $("#f-unknown").checked ? 0 : +$("#f-min").value,
-      unknownTime: $("#f-unknown").checked,
+      h: t.h,
+      mi: t.mi,
+      unknownTime: t.unknownTime,
       gender: state.gender,
       concern: $("#f-concern") ? $("#f-concern").value.trim().slice(0, 200) : ""
     };
@@ -700,12 +696,13 @@
     $$("#seg-pgender button").forEach(function (x) { if (x.getAttribute("aria-pressed") === "true") g = x.getAttribute("data-pg"); });
     var cal = "solar";
     $$("#seg-pcal button").forEach(function (x) { if (x.getAttribute("aria-pressed") === "true") cal = x.getAttribute("data-pcal"); });
+    var t = readTimeRange($("#p-hour"));
     return {
       name: $("#p-name").value.trim(), calendar: cal,
       y: +$("#p-year").value, m: +$("#p-month").value, d: +$("#p-day").value,
-      h: $("#p-unknown").checked ? 12 : +$("#p-hour").value,
-      mi: $("#p-unknown").checked ? 0 : +$("#p-min").value,
-      unknownTime: $("#p-unknown").checked, gender: g
+      h: t.h,
+      mi: t.mi,
+      unknownTime: t.unknownTime, gender: g
     };
   }
 
