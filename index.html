@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://heanggu02-glitch.github.io/baekyadang/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-2">
+<link rel="stylesheet" href="styles.css?v=20261222-3">
 <style>
 .ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
 .ai-modal.open{display:flex;align-items:center;justify-content:center}
@@ -262,12 +262,12 @@ body.ai-modal-open{overflow:hidden}
 
 <!-- 토스페이먼츠 결제창 SDK v2 (standard) — 결제를 쓰지 않으면 없어도 화면은 그대로 동작합니다 -->
 <script src="https://js.tosspayments.com/v2/standard"></script>
-<script src="config.js?v=20261222-2"></script>
-<script src="data.js?v=20261222-2"></script>
-<script src="engine.js?v=20261222-2"></script>
-<script src="reading.js?v=20261222-2"></script>
-<script src="catalog.js?v=20261222-2"></script>
-<script src="app.js?v=20261222-2"></script>
+<script src="config.js?v=20261222-3"></script>
+<script src="data.js?v=20261222-3"></script>
+<script src="engine.js?v=20261222-3"></script>
+<script src="reading.js?v=20261222-3"></script>
+<script src="catalog.js?v=20261222-3"></script>
+<script src="app.js?v=20261222-3"></script>
 <script>
 /* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
 (function () {
@@ -339,9 +339,16 @@ body.ai-modal-open{overflow:hidden}
     var contents=[{role:'user',parts:[{text:SYSTEM+'\n\n[원국 맥락]\n'+(context||'원국 정보 없음')}]},{role:'model',parts:[{text:'알겠습니다. 원국을 근거로 참고 자료 범위에서 답하겠습니다.'}]}];
     history.slice(-6).forEach(function(h){ contents.push({role:h.role,parts:[{text:h.text}]}); });
     contents.push({role:'user',parts:[{text:q}]});
-    var ctl=new AbortController(); var timer=setTimeout(function(){ctl.abort();},30000); var res; try{ res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({contents:contents,generationConfig:{maxOutputTokens:700,temperature:0.7}})}); }finally{ clearTimeout(timer); }
-    var data=await res.json().catch(function(){return{};});
-    if(!res.ok) throw new Error((data.error&&data.error.message)||'Gemini 호출 실패');
+    var models=['gemini-3.5-flash-lite','gemini-flash-lite-latest']; var res=null, data={}, lastErr='';
+    for(var i=0;i<models.length;i++){
+      var ctl=new AbortController(); var timer=setTimeout(function(){ctl.abort();},30000);
+      try{ res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+models[i]+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({contents:contents,generationConfig:{maxOutputTokens:700,temperature:0.7}})}); }finally{ clearTimeout(timer); }
+      data=await res.json().catch(function(){return{};});
+      if(res.ok) break;
+      lastErr=(data.error&&data.error.message)||'Gemini 호출 실패';
+      if(!/no longer available|not found|not supported|model/i.test(lastErr)) break;
+    }
+    if(!res||!res.ok) throw new Error(lastErr||'Gemini 호출 실패');
     var parts=((((data.candidates||[])[0]||{}).content||{}).parts||[]);
     var answer=parts.map(function(p){return p.text||'';}).join('').trim();
     if(!answer) throw new Error('AI 답변이 비어 있습니다.');

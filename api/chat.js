@@ -1,7 +1,7 @@
 /**
  * 백야당 AI 대화 서버리스 함수 (Vercel, Node 20)
  * POST /api/chat { question, context, history }
- * 환경변수: GEMINI_API_KEY (필수), GEMINI_MODEL (선택, 기본 gemini-2.5-flash),
+ * 환경변수: GEMINI_API_KEY (필수), GEMINI_MODEL (선택, 기본 gemini-3.5-flash-lite, 사용 불가 시 gemini-flash-lite-latest로 재시도),
  *           ALLOWED_ORIGINS (선택, 쉼표 구분)
  * 키는 환경변수로만 읽습니다. 저장소·클라이언트에 넣지 마세요.
  */
@@ -67,14 +67,20 @@ async function handler(req, res) {
     if (text) contents.push({ role, parts: [{ text }] });
   }
   contents.push({ role: "user", parts: [{ text: question }] });
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const models = [process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-flash-lite-latest"];
   try {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: 700, temperature: 0.7 } })
-    });
-    const data = await r.json().catch(() => ({}));
+    let r = null, data = {};
+    for (const model of models) {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: 700, temperature: 0.7 } })
+      });
+      data = await r.json().catch(() => ({}));
+      if (r.ok) break;
+      const msg = (data.error && data.error.message) || "";
+      if (!/no longer available|not found|not supported|model/i.test(msg)) break;
+    }
     if (!r.ok) return send(res, 502, { ok: false, code: "GEMINI_FAILED", message: (data.error && data.error.message) || "AI 호출에 실패했습니다." }, origin);
     const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
     const answer = parts.map((p) => p.text || "").join("").trim();
