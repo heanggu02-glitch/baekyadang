@@ -404,9 +404,9 @@
         p.persona === "baekwol" ? "혼인은 자리와 때가 함께 움직일 때 이루어집니다." :
         "계산을 숨기지 않겠네. 숫자부터 보게.") + '”</div>' +
       '<div class="policy-box" style="margin-bottom:6px"><b>결제 안내</b><p>' + (payCfg().mode === "kmong"
-        ? "크몽에서 카드·간편결제로 결제하신 뒤, 메시지로 받은 열람 코드를 넣으면 이 화면에서 바로 전체가 열립니다."
+        ? "그로블에서 결제하신 뒤, 판매자가 보낸 열람 코드를 넣으면 이 화면에서 바로 전체가 열립니다."
         : payCfg().mode === "manual"
-        ? "오픈채팅 + 계좌이체로 받는 선오픈입니다. 주문서를 복사해 오픈채팅에 붙여 넣고 입금하시면, 입금 확인 후 " + (((window.BYD_CONFIG || {}).replyHours) || "24") + "시간 내에 리포트를 보내 드립니다."
+        ? "오픈채팅 + 계좌이체 주문입니다. 주문서를 복사해 오픈채팅에 붙여 넣고 입금하시면, 입금 확인 후 " + (((window.BYD_CONFIG || {}).replyHours) || "24") + "시간 내에 리포트를 보내 드립니다."
         : "카드·간편결제로 결제하시면 이 자리에서 바로 전체가 열립니다. 오픈채팅 + 계좌이체 주문도 함께 받습니다.") + '</p></div>';
   }
   function paneToc(p) {
@@ -862,15 +862,15 @@
 
   function unlockCta() {
     var m = payCfg().mode;
-    if (m === "kmong") return "결제하고 전체 열기 <small>크몽 · 열람 코드</small>";
+    if (m === "kmong") return "결제하고 전체 열기 <small>그로블 · 열람 코드</small>";
     if (m === "manual") return "주문서 만들고 복사하기 <small>계좌이체</small>";
     return "결제하고 전체 열기 <small>토스페이먼츠</small>";
   }
   function unlockTiny(n) {
     var m = payCfg().mode;
-    if (m === "kmong") return "크몽에서 카드·간편결제로 결제하고 받은 열람 코드를 넣으면 남은 " + n + "장이 바로 열립니다. 열람 시작 시 청약철회 제한.";
+    if (m === "kmong") return "그로블에서 결제하고 받은 열람 코드를 넣으면 남은 " + n + "장이 바로 열립니다. 열람 시작 시 청약철회 제한.";
     if (m !== "manual") return "카드 · 간편결제 — 결제가 끝나면 남은 " + n + "장이 바로 열립니다. 열람 시작 시 청약철회 제한.";
-    return "오픈채팅 · 계좌이체 선오픈 — 입금 확인 후 " + ESC((window.BYD_CONFIG || {}).replyHours || "24") + "시간 내 발송. 열람 시작 시 청약철회 제한.";
+    return "오픈채팅 · 계좌이체 주문 — 입금 확인 후 " + ESC((window.BYD_CONFIG || {}).replyHours || "24") + "시간 내 발송. 열람 시작 시 청약철회 제한.";
   }
   function paySdkReady() { return typeof window.TossPayments === "function"; }
 
@@ -1464,9 +1464,8 @@
     var km = payCfg().kmongUrl;
     openSheet('<h3 id="sheet-title">' + ESC(a.name) + '</h3>' +
       '<p class="sub2">' + ESC(a.note) + ' · ' + won(a.price) + '</p>' +
-      '<div class="policy-box"><b>이용 방법</b><p>결제 후 크몽 메시지로 궁금한 점을 보내 주세요. 열람한 비책과 같은 명부 기준으로 답을 적어 드립니다. 확정적 예언이나 의료·법률·투자 판단은 하지 않습니다.</p></div>' +
-      (km ? '<a class="cta" href="' + ESC(km) + '" target="_blank" rel="noopener">크몽에서 결제하기</a>'
-          : '<div class="kmong-wait"><b>결제 링크 준비 중</b><span>크몽 상품 주소가 등록되면 이곳에서 바로 결제할 수 있습니다.</span></div>') +
+      '<div class="policy-box"><b>이용 방법</b><p>결제 후 그로블 메시지로 궁금한 점을 보내 주세요. 열람한 비책과 같은 명부 기준으로 답을 적어 드립니다. 확정적 예언이나 의료·법률·투자 판단은 하지 않습니다.</p></div>' +
+      '<a class="cta" href="https://www.groble.im/products/cjGBev" target="_blank" rel="noopener">그로블에서 크레딧 구매하기</a>' +
       '<button class="cancel" data-close>닫기</button>');
     $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   }
@@ -1579,7 +1578,7 @@
 
     html += '<div class="foot"><b>白夜堂</b> · ' + ESC(p.name) + ' · ' + ESC(data.nameCall) + '의 여덟 글자는 이 기기에만 저장되었네.<br>' +
       '만세력: 절기표(1899–2101, KST) · 음력(1900–2099) · 야자시 기준 · 대운 3일=1년·세는나이. 유파에 따라 1년 차이가 날 수 있네.<br>' +
-      '재미와 참고를 위한 콘텐츠이며, 의료·법률·투자 판단의 근거가 아니네. <span class="proto">선오픈 · 계좌이체 주문</span></div>';
+      '재미와 참고를 위한 콘텐츠이며, 의료·법률·투자 판단의 근거가 아니네. <span class="proto">정식 오픈 · 그로블 결제</span></div>';
 
 
     // 공유 카드 + 후속 질문권
@@ -1931,7 +1930,7 @@
       } else {
         renderResult();
       }
-      payBanner("크몽 결제 확인 · 열람 코드 <b>" + ESC(code) + "</b> 로 전체가 열렸습니다", "ok");
+      payBanner("결제 확인 · 열람 코드 <b>" + ESC(code) + "</b> 로 전체가 열렸습니다", "ok");
       if (!opts || !opts.silent) toast("열람 코드가 확인되어 전체를 열었습니다.");
       setTimeout(function () {
         var t = document.querySelector(".unlocked-head") || document.getElementById("ch-2");
@@ -1972,12 +1971,12 @@
     var p = prod(state.product);
 
     openSheet('<h3 id="sheet-title">결제하고 전체 열기</h3>' +
-      '<p class="sub2">크몽에서 결제 → 받은 열람 코드 → 바로 전체 열람</p>' +
+      '<p class="sub2">그로블에서 결제 → 받은 열람 코드 → 바로 전체 열람</p>' +
 
       '<div class="order-steps">' +
         '<div class="ost"><i>1</i><div><b>주문 정보를 복사</b><span>이름·생년월일시·질문이 한 번에 담깁니다</span></div></div>' +
-        '<div class="ost"><i>2</i><div><b>크몽에서 카드·간편결제</b><span>' +
-          (km ? '상품 페이지에서 결제하고 주문 정보를 메시지로 보내 주세요' : '상품 링크 준비 중 — 오픈채팅·DM으로 주문해 주세요') + '</span></div></div>' +
+        '<div class="ost"><i>2</i><div><b>그로블에서 결제</b><span>' +
+          '상품 페이지에서 결제하고 주문 정보를 메시지로 보내 주세요' + '</span></div></div>' +
         '<div class="ost"><i>3</i><div><b>받은 열람 코드 입력</b><span>코드를 넣으면 이 화면에서 바로 열립니다</span></div></div>' +
       '</div>' +
 
@@ -1990,17 +1989,8 @@
       '<pre class="order-pre" id="kmong-pre">' + ESC(kmongOrderText(opt0)) + '</pre>' +
       '<button class="cta" id="btn-copy-order2">1) 주문 정보 복사하기</button>' +
 
-      ((CFG.grobleUrls && CFG.grobleUrls[state.product])
-        ? '<a class="cta" id="btn-groble" href="' + ESC(CFG.grobleUrls[state.product]) + '" target="_blank" rel="noopener">2) 그로블에서 결제하기</a>'
-        : (CFG.grobleUrls && state.product in CFG.grobleUrls
-          ? '<div class="kmong-wait"><b>그로블 상품 준비 중</b><span>' + ESC(CFG.grobleNote || "판매자 인증 승인 후 판매가 시작됩니다") + '</span></div>' : '')) +
-
-      (km
-        ? '<a class="cta ghost-cta" id="btn-kmong" href="' + ESC(km) + '" target="_blank" rel="noopener">크몽에서 결제하기</a>'
-        : (CFG.grobleUrls && CFG.grobleUrls[state.product]) ? ''
-        : '<div class="kmong-wait"><b>2) 결제 링크 준비 중</b><span>아직 결제 상품 주소가 등록되지 않았습니다' +
-            (openchat ? ' — 아래 오픈채팅으로 주문해 주세요' : ' — 문의처로 주문해 주세요') + '</span></div>' +
-          (openchat ? '<a class="cta ghost-cta" id="btn-openchat2" href="' + ESC(openchat) + '" target="_blank" rel="noopener">오픈채팅으로 주문하기</a>' : '')) +
+      '<div id="groble-area"></div>' +
+      (km ? '<a class="cta ghost-cta" id="btn-kmong" href="' + ESC(km) + '" target="_blank" rel="noopener">크몽에서 결제하기</a>' : '') +
 
       '<div class="code-box">' +
         '<div class="code-t">3) 결제 후 받은 열람 코드</div>' +
@@ -2009,7 +1999,7 @@
           '<button class="cta code-go" id="btn-code">전체 열람하기</button>' +
         '</div>' +
         '<div class="code-err" id="code-err"></div>' +
-        '<p class="code-note">코드는 결제 후 크몽 메시지로 보내 드립니다. 코드를 넣으면 이 기기에서 ' +
+        '<p class="code-note">코드는 결제 후 그로블 메시지로 보내 드립니다. 코드를 넣으면 이 기기에서 ' +
           ESC(p.name) + ' ' + p.chapters.length + '장 전체가 열립니다.</p>' +
       '</div>' +
 
@@ -2017,18 +2007,32 @@
       '<div class="fine">열람을 시작하면 청약철회가 제한됩니다 · 문의 ' + ESC(CFG.CONTACT || "") + '</div>' +
       '<button class="cancel" id="btn-cancel">닫기</button>');
 
+    function renderGrobleArea() {
+      var area = $("#groble-area"); if (!area) return;
+      var o = kOpt(), url = CFG.grobleUrls && CFG.grobleUrls[state.product];
+      if (o && o.id !== "single") {
+        area.innerHTML = '<div class="kmong-wait"><b>묶음 상품은 그로블 등록 준비 중입니다</b><span>지금은 단품만 그로블에서 결제할 수 있습니다. 단품을 선택해 주세요.</span></div>';
+      } else if (url) {
+        area.innerHTML = '<a class="cta" id="btn-groble" href="' + ESC(url) + '" target="_blank" rel="noopener">2) 그로블에서 결제하기 · ' + won(o.price) + '</a>';
+      } else {
+        area.innerHTML = '<div class="kmong-wait"><b>이 비책은 그로블 등록 준비 중입니다</b><span>지금 구매 가능한 상품은 입문 1,000원 · 2027 신년 핵심풀이 3,000원 · 총운 5,000원 · AI 크레딧입니다.</span></div>' +
+          '<a class="cta ghost-cta" href="' + ESC(CFG.grobleMarketUrl || "https://www.groble.im/baekyadang") + '" target="_blank" rel="noopener">그로블 백야당 마켓 보기</a>';
+      }
+    }
+    renderGrobleArea();
     $$("[data-opt]").forEach(function (b) {
       b.addEventListener("click", function () {
         state.payOpt = b.getAttribute("data-opt");
         $$("[data-opt]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
         var pre = $("#kmong-pre");
         if (pre && kOpt()) pre.textContent = kmongOrderText(kOpt());
+        renderGrobleArea();
       });
     });
     $("#btn-copy-order2").addEventListener("click", function () {
       var o = kOpt();
       if (!o) return;
-      copyText(kmongOrderText(o), "주문 정보를 복사했네. 크몽 메시지에 붙여 넣게.", $("#kmong-pre"));
+      copyText(kmongOrderText(o), "주문 정보를 복사했네. 그로블 메시지에 붙여 넣게.", $("#kmong-pre"));
     });
     $("#btn-code").addEventListener("click", function () { submitUnlockCode(false); });
     $("#unlock-code").addEventListener("keydown", function (e) {
@@ -2074,7 +2078,7 @@
     var openchat = cfgOpenchat();
 
     openSheet('<h3 id="sheet-title">주문서 만들기</h3>' +
-      '<p class="sub2">오픈채팅 · 계좌이체 선오픈 — 입금 확인 후 ' + ESC(CFG.replyHours || "24") + '시간 내에 보내 드립니다</p>' +
+      '<p class="sub2">오픈채팅 · 계좌이체 주문 — 입금 확인 후 ' + ESC(CFG.replyHours || "24") + '시간 내에 보내 드립니다</p>' +
       '<div class="opts" id="pay-opts">' + opts.map(function (o, i) {
         return '<button class="opt" data-opt="' + o.id + '" aria-pressed="' + (i === 0) + '">' +
           '<span class="rd"></span><span class="ot"><b>' + ESC(o.name) + '</b><span>' + ESC(o.note) + ' · ' + o.items.length + '권</span></span>' +

@@ -4,9 +4,9 @@
    ============================================================ */
 window.BYD_CONFIG = {
   brand: "白夜堂",
-  OPENCHAT_URL: "https://open.kakao.com/o/REPLACE_ME",   // ← 대표 오픈채팅 주소
-  BANK: { bank: "카카오뱅크", account: "3333-00-0000000", holder: "강태양" },
-  CONTACT: "크몽 메시지로 문의해 주세요",
+  OPENCHAT_URL: "",
+  BANK: { bank: "", account: "", holder: "" },
+  CONTACT: "그로블 상품 페이지에서 문의해 주세요",
   DM_URL: "",                // 인스타 DM 링크 (예: https://ig.me/m/baekyadang)
   replyHours: "24",
   BIZ: { name: "", ceo: "", address: "", regNo: "", mailOrder: "", contact: "" },
@@ -51,9 +51,14 @@ window.BYD_CONFIG = {
   /* 그로블 상품 (2026-12-20 판매자 인증 승인, 판매 시작)
      총운 리포트 5,000원(크레딧 10개 포함) ID HR8xMr / 신년 핵심풀이 3,000원 ID cjhSev / 입문 1,000원 / AI 대화 크레딧 10개 5,000원·20개 9,000원·30개 12,000원·50개 17,500원·100개 25,000원 */
   grobleUrls: {
+    "love-mini": "https://www.groble.im/products/HRPNMr",
+    "dawn-mini": "https://www.groble.im/products/cjhSev",
     classic: "https://www.groble.im/products/HR8xMr",
-    "dawn-mini": "https://www.groble.im/products/cjhSev"
+    question: "https://www.groble.im/products/cjGBev"
   },
+  grobleMarketUrl: "https://www.groble.im/baekyadang",
+  /* AI 크레딧 코드: { "<sha256 hex>": 크레딧개수 } — 그로블 주문 확인 후 구매자에게 코드를 보내고, 해시만 여기에 추가해 배포하세요. 평문 코드는 저장소에 적지 마세요. */
+  creditCodeHashes: {},
   grobleNote: "그로블에서 바로 결제할 수 있습니다",
   /* 열람 코드는 평문 없이 SHA-256 해시로만 둡니다(소스 열람으로 무단 열람되는 것을 막기 위함).
      새 코드를 추가할 때: 정규화(대문자, 공백·하이픈·밑줄 제거)한 값의 sha256만 이 파일에 넣고,
