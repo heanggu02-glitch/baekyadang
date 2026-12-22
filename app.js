@@ -2009,13 +2009,11 @@
 
     function renderGrobleArea() {
       var area = $("#groble-area"); if (!area) return;
-      var o = kOpt(), url = CFG.grobleUrls && CFG.grobleUrls[state.product];
-      if (o && o.id !== "single") {
-        area.innerHTML = '<div class="kmong-wait"><b>묶음 상품은 그로블 등록 준비 중입니다</b><span>지금은 단품만 그로블에서 결제할 수 있습니다. 단품을 선택해 주세요.</span></div>';
-      } else if (url) {
+      var o = kOpt(), url = CFG.grobleUrls && CFG.grobleUrls[(o && o.id !== "single") ? o.id : state.product];
+      if (url) {
         area.innerHTML = '<a class="cta" id="btn-groble" href="' + ESC(url) + '" target="_blank" rel="noopener">2) 그로블에서 결제하기 · ' + won(o.price) + '</a>';
       } else {
-        area.innerHTML = '<div class="kmong-wait"><b>이 비책은 그로블 등록 준비 중입니다</b><span>지금 구매 가능한 상품은 입문 1,000원 · 2027 신년 핵심풀이 3,000원 · 총운 5,000원 · AI 크레딧입니다.</span></div>' +
+        area.innerHTML = '<div class="kmong-wait"><b>결제 링크를 불러오지 못했습니다</b><span>그로블 백야당 마켓에서 상품을 선택해 결제해 주세요.</span></div>' +
           '<a class="cta ghost-cta" href="' + ESC(CFG.grobleMarketUrl || "https://www.groble.im/baekyadang") + '" target="_blank" rel="noopener">그로블 백야당 마켓 보기</a>';
       }
     }

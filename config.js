@@ -54,7 +54,17 @@ window.BYD_CONFIG = {
     "love-mini": "https://www.groble.im/products/HRPNMr",
     "dawn-mini": "https://www.groble.im/products/cjhSev",
     classic: "https://www.groble.im/products/HR8xMr",
-    question: "https://www.groble.im/products/cjGBev"
+    question: "https://www.groble.im/products/cjGBev",
+    love: "https://www.groble.im/products/95hTRh",
+    dawn: "https://www.groble.im/products/FHXQYD",
+    timing: "https://www.groble.im/products/QZWdnF",
+    wealth: "https://www.groble.im/products/EYibVv",
+    match: "https://www.groble.im/products/4E5wBV",
+    marriage: "https://www.groble.im/products/qgM5SP",
+    lifetime: "https://www.groble.im/products/VA8qLk",
+    b2: "https://www.groble.im/products/JWwZkR",
+    b3: "https://www.groble.im/products/CFeqEY",
+    all: "https://www.groble.im/products/BVtnKG"
   },
   grobleMarketUrl: "https://www.groble.im/baekyadang",
   /* AI 크레딧 코드: { "<sha256 hex>": 크레딧개수 } — 그로블 주문 확인 후 구매자에게 코드를 보내고, 해시만 여기에 추가해 배포하세요. 평문 코드는 저장소에 적지 마세요. */
