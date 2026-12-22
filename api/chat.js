@@ -7,6 +7,7 @@
  */
 const DEFAULT_ORIGINS = [
   "https://heanggu02-glitch.github.io",
+  "https://baekyadang.vercel.app",
   "http://localhost:8000",
   "http://localhost:3000",
   "http://127.0.0.1:8000"
@@ -21,7 +22,7 @@ const SYSTEM = [
 
 function origins() {
   const env = (process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
-  return env.length ? env : DEFAULT_ORIGINS;
+  return Array.from(new Set(DEFAULT_ORIGINS.concat(env)));
 }
 function cors(origin) {
   const list = origins();
@@ -51,7 +52,7 @@ async function handler(req, res) {
   if (req.method === "OPTIONS") { res.writeHead(204, cors(origin)); res.end(); return; }
   if (req.method !== "POST") return send(res, 405, { ok: false, code: "METHOD_NOT_ALLOWED", message: "POST만 지원합니다." }, origin);
   const key = process.env.GEMINI_API_KEY;
-  if (!key) return send(res, 501, { ok: false, code: "NO_API_KEY", message: "서버에 GEMINI_API_KEY가 설정되지 않았습니다. 테스트 모드로 내 키를 입력해 사용할 수 있습니다." }, origin);
+  if (!key) return send(res, 501, { ok: false, code: "NO_API_KEY", message: "AI 서버 연결이 잠시 원활하지 않습니다. 잠시 후 다시 시도해 주세요." }, origin);
   const body = await readBody(req);
   if (!body || typeof body !== "object") return send(res, 400, { ok: false, code: "BAD_BODY", message: "JSON 본문이 필요합니다." }, origin);
   const question = clip(body.question, 500).trim();
