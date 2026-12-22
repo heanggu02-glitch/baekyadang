@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://heanggu02-glitch.github.io/baekyadang/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315112e'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f2d9a4' font-family='serif'%3E白%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20261222-5">
+<link rel="stylesheet" href="styles.css?v=20261222-6">
 <style>
 .ai-modal{position:fixed;inset:0;z-index:120;display:none;background:rgba(3,4,12,.72);backdrop-filter:blur(6px)}
 .ai-modal.open{display:flex;align-items:center;justify-content:center}
@@ -26,6 +26,18 @@
 .ai-modal-foot{padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.12);background:#0d1026}
 .ai-modal-foot .row{display:flex;gap:8px;align-items:stretch}.ai-modal-foot input{flex:1 1 auto;min-width:0;width:auto;height:54px;padding:13px 14px;border-radius:12px;border:1px solid rgba(242,217,164,.45);background:#171b36;color:#fff;font-size:16px;box-sizing:border-box}.ai-modal-foot input::placeholder{color:rgba(255,255,255,.55)}.ai-modal-foot #ai-chat-send{flex:0 0 104px;width:104px;margin-top:0;height:54px;white-space:nowrap}
 body.ai-modal-open{overflow:hidden}
+.wonguk-table-wrap{margin:4px 0 2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.wonguk-table{width:100%;min-width:0;border-collapse:collapse;background:#fff;color:#111;border-radius:14px;overflow:hidden;font-size:14px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.wonguk-table th,.wonguk-table td{padding:7px 2px;border-bottom:1px solid #ddd;vertical-align:middle}
+.wonguk-table thead th{background:#e8e8e8;font-size:16px;line-height:1.25}
+.wonguk-table thead th small{display:block;font-size:13px;font-weight:600;color:#333}
+.wonguk-table .day-master{color:#0645d6;font-weight:800}
+.wonguk-table .gz{padding:5px 4px;border-bottom:0}
+.wonguk-table .gz span{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;max-height:92px;margin:0 auto;border:3px solid #111;font-size:clamp(34px,11vw,58px);font-weight:800;line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 3px rgba(0,0,0,.45)}
+.wonguk-table .el-0 span{background:#159947}.wonguk-table .el-1 span{background:#ed1c24}.wonguk-table .el-2 span{background:#f5b301}.wonguk-table .el-3 span{background:#fff;color:#111;text-shadow:none}.wonguk-table .el-4 span{background:#262626}
+.wonguk-table .gz-empty span{background:#f3f3f3;color:#888;border-style:dashed;text-shadow:none;font-size:15px}
+.wonguk-table .elements td{font-size:16px;font-weight:700;letter-spacing:.02em;border-bottom:0}
+.wonguk-table .sals td{font-size:13px;color:#333;border-bottom:0;padding-top:0}
 </style>
 </head>
 <body data-view="home">
@@ -120,7 +132,7 @@ body.ai-modal-open{overflow:hidden}
         <label>태어난 시각 <select id="ai-birth-time" aria-label="태어난 시각" style="display:block;width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"><option value="unknown">모름</option><option value="0:30">23:30 ~ 01:29</option><option value="2:30">01:30 ~ 03:29</option><option value="4:30">03:30 ~ 05:29</option><option value="6:30">05:30 ~ 07:29</option><option value="8:30">07:30 ~ 09:29</option><option value="10:30">09:30 ~ 11:29</option><option value="12:30">11:30 ~ 13:29</option><option value="14:30">13:30 ~ 15:29</option><option value="16:30">15:30 ~ 17:29</option><option value="18:30">17:30 ~ 19:29</option><option value="20:30">19:30 ~ 21:29</option><option value="22:30">21:30 ~ 23:29</option></select></label>
         <label>성별 <select id="ai-gender" style="padding:10px;border-radius:10px;border:1px solid #444;background:#11142a;color:#fff"><option value="f">여성</option><option value="m">남성</option></select></label>
         <button id="ai-wonguk-btn" class="cta" type="button">원국 계산하기</button>
-        <p id="ai-wonguk" style="opacity:.9"></p>
+        <div id="ai-wonguk" aria-live="polite"></div>
       </div>
       <details id="ai-key-details" style="margin:12px 0">
         <summary>테스트 모드: 내 Gemini API 키로 바로 사용하기</summary>
@@ -262,12 +274,12 @@ body.ai-modal-open{overflow:hidden}
 
 <!-- 토스페이먼츠 결제창 SDK v2 (standard) — 결제를 쓰지 않으면 없어도 화면은 그대로 동작합니다 -->
 <script src="https://js.tosspayments.com/v2/standard"></script>
-<script src="config.js?v=20261222-5"></script>
-<script src="data.js?v=20261222-5"></script>
-<script src="engine.js?v=20261222-5"></script>
-<script src="reading.js?v=20261222-5"></script>
-<script src="catalog.js?v=20261222-5"></script>
-<script src="app.js?v=20261222-5"></script>
+<script src="config.js?v=20261222-6"></script>
+<script src="data.js?v=20261222-6"></script>
+<script src="engine.js?v=20261222-6"></script>
+<script src="reading.js?v=20261222-6"></script>
+<script src="catalog.js?v=20261222-6"></script>
+<script src="app.js?v=20261222-6"></script>
 <script>
 /* 영상이 재생되지 않는 환경(구형 브라우저·데이터 절약 모드)에서는 정지 이미지로 */
 (function () {
@@ -322,6 +334,26 @@ body.ai-modal-open{overflow:hidden}
   function keyStateUpdate(){ keyState.textContent=store.get('byd_gemini_key')?'내 기기에 키가 저장되어 있습니다.':'저장된 키가 없습니다.'; }
   document.getElementById('ai-key-save').addEventListener('click',function(){ var k=keyInput.value.trim(); if(!k) return; store.set('byd_gemini_key',k); keyInput.value=''; keyStateUpdate(); add('백야당 AI','테스트 키를 내 기기에만 저장했습니다. 이제 질문해 보세요.'); });
   document.getElementById('ai-key-clear').addEventListener('click',function(){ store.del('byd_gemini_key'); keyStateUpdate(); });
+
+  function renderWongukTable(r){
+    var W=window.WHD, cols=[['hour','시주'],['day','일주'],['month','월주'],['year','년주']];
+    var branchMainStem=[9,5,0,1,4,2,3,5,6,7,4,8];
+    function ko(p){ return p?W.KO_STEM[p.stem]+W.KO_BRANCH[p.branch]:'모름'; }
+    function stemSip(key,p){ if(!p) return '-'; return key==='day'?'<span class="day-master">일간(나)</span>':W.sipsungOf(r.dayMaster.stem,p.stem); }
+    function branchSip(p){ return p?W.sipsungOf(r.dayMaster.stem,branchMainStem[p.branch]):'-'; }
+    function box(p,kind){ if(!p) return '<td class="gz gz-empty"><span>모름</span></td>'; var el=kind==='stem'?W.STEM_EL[p.stem]:W.BRANCH_EL[p.branch]; var ch=kind==='stem'?W.STEM[p.stem]:W.BRANCH[p.branch]; return '<td class="gz el-'+el+'"><span>'+ch+'</span></td>'; }
+    var counts=(r.elements&&r.elements.counts)||[0,0,0,0,0];
+    var elHan=['木','火','土','金','水'];
+    var html='<div class="wonguk-table-wrap"><table class="wonguk-table" aria-label="원국 표"><thead><tr>'+cols.map(function(c){return '<th>'+c[1]+'<small>('+ko(r.pillars[c[0]])+')</small></th>';}).join('')+'</tr></thead><tbody>';
+    html+='<tr>'+cols.map(function(c){return '<td>'+stemSip(c[0],r.pillars[c[0]])+'</td>';}).join('')+'</tr>';
+    html+='<tr>'+cols.map(function(c){return box(r.pillars[c[0]],'stem');}).join('')+'</tr>';
+    html+='<tr>'+cols.map(function(c){return box(r.pillars[c[0]],'branch');}).join('')+'</tr>';
+    html+='<tr>'+cols.map(function(c){return '<td>'+branchSip(r.pillars[c[0]])+'</td>';}).join('')+'</tr>';
+    html+='<tr class="elements"><td colspan="4">'+elHan.map(function(h,i){return h+' '+(counts[i]||0);}).join(', ')+'</td></tr>';
+    if(r.sals&&r.sals.length) html+='<tr class="sals"><td colspan="4">신살: '+r.sals.join(' · ')+'</td></tr>';
+    html+='</tbody></table></div>';
+    document.getElementById('ai-wonguk').innerHTML=html;
+  }
   document.getElementById('ai-wonguk-btn').addEventListener('click',function(){
     var dv=aiBirthDateValue(), tv=document.getElementById('ai-birth-time').value;
     if(!dv){ add('백야당 AI','생년월일을 먼저 적어 주세요.'); return; }
@@ -330,7 +362,7 @@ body.ai-modal-open{overflow:hidden}
       var r=window.WHD.compute({y:a[0],m:a[1],d:a[2],h:h,mi:mi,unknownTime:unknown,gender:document.getElementById('ai-gender').value});
       function gz(p){ return p?window.WHD.STEM[p.stem]+window.WHD.BRANCH[p.branch]+'('+window.WHD.KO_STEM[p.stem]+window.WHD.KO_BRANCH[p.branch]+')':'시주 없음'; }
       context='연주 '+gz(r.pillars.year)+', 월주 '+gz(r.pillars.month)+', 일주 '+gz(r.pillars.day)+', 시주 '+gz(r.pillars.hour)+'. 일간 '+window.WHD.STEM[r.dayMaster.stem]+'('+r.dayMaster.title+'). 오행 분포 '+JSON.stringify(r.elements.counts||r.elements)+'. 십성 상위 '+(r.sipseong.top||[]).join(', ')+'. 현재 대운 '+(r.currentDaeun?JSON.stringify(r.currentDaeun):'정보 없음')+'.';
-      document.getElementById('ai-wonguk').textContent='원국: '+context;
+      renderWongukTable(r);
       add('백야당 AI','원국을 계산했습니다. 이제 궁금한 것을 물어보세요.');
     }catch(e){ add('백야당 AI','원국 계산에 실패했습니다. 생년월일시를 확인해 주세요.'); }
   });
