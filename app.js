@@ -1081,7 +1081,7 @@
     var paymentKey = q.get("paymentKey"), orderId = q.get("orderId"),
         amount = q.get("amount"), code = q.get("code"), message = q.get("message");
     if (!paymentKey && !code) return false;
-    // 크몽 모드에서 ?code= 는 결제 실패 코드가 아니라 구매자가 받은 '열람 코드'다(부트에서 처리)
+    // 열람 코드 판매 모드(그로블)에서 ?code= 는 결제 실패 코드가 아니라 구매자가 받은 '열람 코드'다(부트에서 처리)
     if (code && !paymentKey && payCfg().mode === "kmong") return false;
 
     if (code && !paymentKey) {
@@ -1877,8 +1877,8 @@
     }
   }
 
-  /* ---------------- 크몽(Kmong) + 열람 코드 ----------------
-     사업자등록 없이 카드·간편결제를 받는 길. 구매자는 크몽에서 결제하고,
+  /* ---------------- 그로블 결제 + 열람 코드 ----------------
+     사업자등록 없이 카드·간편결제를 받는 길. 구매자는 그로블에서 결제하고,
      주문 메시지로 받은 열람 코드를 이 화면에 넣어 전체를 연다. */
   function normCode(s) { return String(s == null ? "" : s).replace(/[\s\-_]/g, "").toUpperCase(); }
 
@@ -1994,7 +1994,7 @@
       '<button class="cta" id="btn-copy-order2">1) 주문 정보 복사하기</button>' +
 
       '<div id="groble-area"></div>' +
-      (km ? '<a class="cta ghost-cta" id="btn-kmong" href="' + ESC(km) + '" target="_blank" rel="noopener">크몽에서 결제하기</a>' : '') +
+      (km ? '<a class="cta ghost-cta" id="btn-kmong" href="' + ESC(km) + '" target="_blank" rel="noopener">그로블에서 결제하기</a>' : '') +
 
       '<div class="code-box">' +
         '<div class="code-t">3) 결제 후 받은 열람 코드</div>' +
