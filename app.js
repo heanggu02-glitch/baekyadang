@@ -339,7 +339,7 @@
       '<p class="sub2">白夜堂 · 약관 요약</p>' +
       '<div class="policy-box" style="margin-top:14px"><b>' + ESC(titles[kind]) + '</b>' +
       list.map(function (t) { return '<p>· ' + ESC(t) + '</p>'; }).join("") + '</div>' +
-      '<div class="policy-box"><b>사업자 정보 (출시 시 기입)</b><p>상호 · 대표 · 사업자등록번호 · 통신판매업 신고번호 · 고객센터</p></div>' +
+      '<div class="policy-box"><b>판매자 정보</b><p>백야당 (개인 판매자) · 문의는 그로블 상품 페이지 또는 인스타그램 @baekyadang_kr</p></div>' +
       '<button class="cta ghost-cta" data-close>닫기</button>');
     $$("[data-close]").forEach(function (b) { b.addEventListener("click", closeSheet); });
   }
